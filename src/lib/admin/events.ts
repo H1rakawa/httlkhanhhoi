@@ -1,8 +1,8 @@
 import { supabaseDataRequest } from "@/lib/supabase/auth";
+import { eventStatus } from "@/lib/events/types";
 import { optionalText, optionalUrl, optionalUuid, requiredText } from "@/lib/admin/staff";
 import {
   isEventCategory,
-  isEventStatus,
   type AdminEvent,
   type AdminRegistration,
   type AdminRegistrationStatus,
@@ -29,7 +29,7 @@ type EventRow = {
   capacity: number | null;
   image_url: string | null;
   media_asset_id: string | null;
-  status: AdminEvent["status"];
+  status: "scheduled" | "cancelled";
   schedule: unknown;
   registration_open: boolean;
   featured: boolean;
@@ -52,7 +52,8 @@ function mapEvent(row: EventRow): AdminEvent {
     capacity: row.capacity,
     imageUrl: row.image_url || row.media_asset?.public_url || null,
     mediaAssetId: row.media_asset_id,
-    status: row.status,
+    cancelled: row.status === "cancelled",
+    status: eventStatus({ startsAt: row.event_time, endsAt: row.end_time, cancelled: row.status === "cancelled" }),
     schedule: Array.isArray(row.schedule)
       ? row.schedule
           .map((item: unknown) => {
@@ -110,7 +111,6 @@ export function parseEventInput(body: Record<string, unknown>) {
     throw new Error("Loại sự kiện không hợp lệ.");
   }
   if (!isEventCategory(body.category)) throw new Error("Chuyên mục không hợp lệ.");
-  if (!isEventStatus(body.status)) throw new Error("Trạng thái không hợp lệ.");
 
   const schedule = Array.isArray(body.schedule)
     ? body.schedule
@@ -131,7 +131,6 @@ export function parseEventInput(body: Record<string, unknown>) {
     capacity,
     image_url: optionalUrl(body.imageUrl, "Ảnh sự kiện"),
     media_asset_id: optionalUuid(body.mediaAssetId),
-    status: body.status,
     schedule,
     registration_open: body.registrationOpen === true,
     featured: body.featured === true,

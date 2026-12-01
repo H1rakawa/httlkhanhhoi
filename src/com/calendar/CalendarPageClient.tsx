@@ -64,23 +64,15 @@ export default function CalendarPageClient({
   const upcomingEvents = useMemo(
     () =>
       categoryEvents
-        .filter(
-          (event) =>
-            new Date(event.endsAt ?? event.startsAt).getTime() >= currentTime.getTime() &&
-            event.status !== "ended",
-        )
+        .filter((event) => event.status !== "ended")
         .slice(0, 3),
-    [categoryEvents, currentTime],
+    [categoryEvents],
   );
 
   const featuredEvent = useMemo(() => {
-    const upcoming = events.filter(
-      (event) =>
-        new Date(event.endsAt ?? event.startsAt).getTime() >= currentTime.getTime() &&
-        event.status !== "ended",
-    );
+    const upcoming = events.filter((event) => event.status !== "ended");
     return upcoming.find((event) => event.featured) ?? upcoming[0] ?? null;
-  }, [events, currentTime]);
+  }, [events]);
 
   const selectEvent = (event: ChurchEvent) => setSelectedEventId(event.id);
 

@@ -16,8 +16,6 @@ import {
 import { fromVnInputValue, toVnInputValue } from "@/com/admin/ui/adminClient";
 import {
   EVENT_CATEGORIES,
-  EVENT_STATUS_LABELS,
-  EVENT_STATUSES,
   type AdminEvent,
   type AdminEventType,
   type EventTypeOption,
@@ -34,7 +32,6 @@ export type EventFormValues = {
   capacity: number | null;
   imageUrl: string | null;
   mediaAssetId: string | null;
-  status: AdminEvent["status"];
   schedule: string[];
   registrationOpen: boolean;
   featured: boolean;
@@ -77,7 +74,6 @@ export default function AdminEventForm({
   const [capacity, setCapacity] = useState(event?.capacity ? String(event.capacity) : "");
   const [imageUrl, setImageUrl] = useState(event?.imageUrl ?? "");
   const [mediaAssetId, setMediaAssetId] = useState<string | null>(event?.mediaAssetId ?? null);
-  const [status, setStatus] = useState(event?.status ?? "upcoming");
   const [schedule, setSchedule] = useState((event?.schedule ?? []).join("\n"));
   // Mở/đóng đăng ký thao tác ở bảng sự kiện; form giữ nguyên giá trị hiện có.
   const registrationOpen = event?.registrationOpen ?? false;
@@ -106,7 +102,6 @@ export default function AdminEventForm({
       capacity: capacity ? Number(capacity) : null,
       imageUrl: imageUrl.trim() || null,
       mediaAssetId: imageUrl.trim() ? mediaAssetId : null,
-      status,
       schedule: schedule.split("\n").map((line) => line.trim()).filter(Boolean),
       registrationOpen,
       featured,
@@ -142,7 +137,7 @@ export default function AdminEventForm({
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} className={inputClassName} />
         </Field>
 
-        <div className="grid gap-4 sm:grid-cols-3 sm:gap-y-1.5">
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-y-1.5">
           <Field label="Loại" required>
             <AdminSelect
               variant="field"
@@ -162,17 +157,9 @@ export default function AdminEventForm({
               options={EVENT_CATEGORIES.map((value) => ({ value: value, label: value }))}
             />
           </Field>
-          <Field label="Trạng thái" required>
-            <AdminSelect
-              variant="field"
-              label="Trạng thái"
-              value={status}
-              onChange={(next) => setStatus(next as AdminEvent["status"])}
-              options={EVENT_STATUSES.map((value) => ({ value: value, label: EVENT_STATUS_LABELS[value] }))}
-            />
-          </Field>
-          <p className="text-xs font-semibold text-[#8a94a6] sm:col-span-3">
-            Sự kiện loại Truyền giảng hiển thị ở /preachout, các loại khác hiển thị ở /calendar.
+          <p className="text-xs font-semibold text-[#8a94a6] sm:col-span-2">
+            Truyền giảng hiển thị ở /preachout, các loại khác ở /calendar. Trạng thái (đang chuẩn bị, sắp
+            diễn ra, đang diễn ra, đã kết thúc) tự cập nhật theo thời gian diễn ra.
           </p>
         </div>
 

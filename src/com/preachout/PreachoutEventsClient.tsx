@@ -9,9 +9,7 @@ import type { ChurchEvent, EventViewer } from "@/lib/events/types";
 
 const ALL = "Tất cả sự kiện";
 
-function isFinished(event: ChurchEvent, now: number) {
-  return event.status === "ended" || new Date(event.endsAt ?? event.startsAt).getTime() < now;
-}
+const isFinished = (event: ChurchEvent) => event.status === "ended";
 
 type PreachoutEventsClientProps = {
   events: ChurchEvent[];
@@ -25,17 +23,16 @@ export default function PreachoutEventsClient({
   registeredEventIds,
 }: PreachoutEventsClientProps) {
   const registrations = useEventRegistrations(initialEvents, registeredEventIds);
-  const [now] = useState(() => Date.now());
   const [category, setCategory] = useState(ALL);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Hoạt động sắp tới lên trước (gần nhất trước), hoạt động đã xong xuống cuối.
   const orderedEvents = useMemo(() => {
-    const upcoming = registrations.events.filter((event) => !isFinished(event, now));
-    const finished = registrations.events.filter((event) => isFinished(event, now)).reverse();
+    const upcoming = registrations.events.filter((event) => !isFinished(event));
+    const finished = registrations.events.filter((event) => isFinished(event)).reverse();
     return [...upcoming, ...finished];
-  }, [registrations.events, now]);
+  }, [registrations.events]);
 
   const categories = useMemo(
     () => [ALL, ...Array.from(new Set(orderedEvents.map((event) => event.category)))],
@@ -58,7 +55,7 @@ export default function PreachoutEventsClient({
 
   const highlightedEvent =
     orderedEvents.find((event) => event.id === selectedId) ??
-    orderedEvents.find((event) => event.featured && !isFinished(event, now)) ??
+    orderedEvents.find((event) => event.featured && !isFinished(event)) ??
     orderedEvents[0] ??
     null;
 

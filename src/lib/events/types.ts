@@ -6,7 +6,11 @@ export const EVENT_CATEGORIES = [
 ] as const;
 
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
-export type EventStatus = "preparing" | "open" | "upcoming" | "ended" | "cancelled";
+/**
+ * Trạng thái hiển thị của sự kiện. Chỉ "cancelled" được lưu (cột events.status); các trạng thái
+ * còn lại tính từ thời gian diễn ra so với hiện tại — xem eventStatus().
+ */
+export type EventStatus = "preparing" | "upcoming" | "ongoing" | "ended" | "cancelled";
 
 /** Sự kiện đã chuẩn hoá từ bảng public.events, dùng chung cho /calendar và /preachout. */
 export type ChurchEvent = {
@@ -39,13 +43,50 @@ export type EventViewer = {
 
 export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
   preparing: "Đang chuẩn bị",
-  open: "Đang mở đăng ký",
   upcoming: "Sắp diễn ra",
+  ongoing: "Đang diễn ra",
   ended: "Đã kết thúc",
   cancelled: "Đã huỷ",
 };
 
+export const EVENT_STATUSES = Object.keys(EVENT_STATUS_LABELS) as EventStatus[];
+
 export const EVENT_TIME_ZONE = "Asia/Ho_Chi_Minh";
+
+/** Còn hơn ngần này ngày mới diễn ra thì là "Đang chuẩn bị", ít hơn là "Sắp diễn ra". */
+export const PREPARING_THRESHOLD_DAYS = 7;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Việt Nam cố định UTC+7, không có giờ mùa hè. */
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/** 00:00 (giờ Việt Nam) của ngày chứa thời điểm `ms`. */
+function vnDayStart(ms: number) {
+  return Math.floor((ms + VN_OFFSET_MS) / DAY_MS) * DAY_MS - VN_OFFSET_MS;
+}
+
+/** Thời điểm kết thúc: endsAt, hoặc hết ngày bắt đầu (giờ VN) — khớp hàm SQL public.event_ends_at. */
+export function eventEndsAt(startsAt: string, endsAt: string | null) {
+  return endsAt ? new Date(endsAt).getTime() : vnDayStart(new Date(startsAt).getTime()) + DAY_MS;
+}
+
+/**
+ * Trạng thái theo thời gian:
+ * - đã huỷ: ban mục vụ huỷ (lưu trong DB);
+ * - đã kết thúc: đã qua thời điểm kết thúc;
+ * - đang diễn ra: từ đầu ngày bắt đầu (giờ VN) tới khi kết thúc;
+ * - sắp diễn ra: còn không quá 7 ngày; đang chuẩn bị: còn hơn 7 ngày.
+ */
+export function eventStatus(
+  event: { startsAt: string; endsAt: string | null; cancelled: boolean },
+  now: number = Date.now(),
+): EventStatus {
+  if (event.cancelled) return "cancelled";
+  if (now >= eventEndsAt(event.startsAt, event.endsAt)) return "ended";
+  const start = new Date(event.startsAt).getTime();
+  if (now >= vnDayStart(start)) return "ongoing";
+  return start - now > PREPARING_THRESHOLD_DAYS * DAY_MS ? "preparing" : "upcoming";
+}
 
 /** Sự kiện còn nhận đăng ký không (khớp với trigger guard_event_registration). */
 export function canRegister(event: ChurchEvent) {

@@ -83,15 +83,11 @@ async function getApprovedTestimonies() {
 }
 
 function buildStats(events: ChurchEvent[], resourceCount: number): ProgressStat[] {
-  const now = Date.now();
   const totalRegistered = events.reduce((sum, event) => sum + event.registered, 0);
   const openCount = events.filter(
     (event) => event.registrationOpen && event.status !== "ended",
   ).length;
-  const finishedCount = events.filter(
-    (event) =>
-      event.status === "ended" || new Date(event.endsAt ?? event.startsAt).getTime() < now,
-  ).length;
+  const finishedCount = events.filter((event) => event.status === "ended").length;
 
   return [
     {

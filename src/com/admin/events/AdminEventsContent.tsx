@@ -1,10 +1,10 @@
 "use client";
 
 import { toast } from "@heroui/react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import Pagination from "@/com/lib/Pagination";
 import {
+  AdminConfirmDialog,
   AdminEmpty,
   AdminError,
   AdminPageHeader,
@@ -14,10 +14,10 @@ import {
   AdminToolbar,
   Pill,
   primaryButtonClassName,
-  smallButtonClassName,
 } from "@/com/admin/ui/AdminUi";
 import { adminFetch, formatVnDateTime } from "@/com/admin/ui/adminClient";
 import AddEventTypeDialog from "./AddEventTypeDialog";
+import AdminEventActionMenu, { type EventQuickPatch } from "./AdminEventActionMenu";
 import AdminEventForm, { type EventFormValues } from "./AdminEventForm";
 import AdminEventRegistrations from "./AdminEventRegistrations";
 import {
@@ -35,9 +35,8 @@ const PAGE_SIZE = 10;
 type TypeFilter = "all" | AdminEventType;
 type StatusFilter = "all" | AdminEvent["status"];
 
-function isPast(event: AdminEvent, now: number) {
-  return new Date(event.endsAt ?? event.startsAt).getTime() < now;
-}
+/** Đã kết thúc hoặc đã huỷ: xếp sau các sự kiện còn hoạt động. */
+const isClosed = (event: AdminEvent) => event.status === "ended" || event.status === "cancelled";
 
 export default function AdminEventsContent({
   initialEvents,
@@ -63,7 +62,7 @@ export default function AdminEventsContent({
   const [registrationsFor, setRegistrationsFor] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyIds, setBusyIds] = useState<number[]>([]);
-  const [now] = useState(() => Date.now());
+  const [cancelling, setCancelling] = useState<AdminEvent | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -73,19 +72,19 @@ export default function AdminEventsContent({
         (type === "all" || event.type === type) &&
         (status === "all" || event.status === status),
     );
-    // Sự kiện sắp tới trước (gần nhất trước), sau đó sự kiện đã qua (mới nhất trước).
+    // Sự kiện còn hoạt động trước (gần nhất trước), sau đó đã kết thúc / đã huỷ (mới nhất trước).
     return result.sort((a, b) => {
-      const pastA = isPast(a, now);
-      const pastB = isPast(b, now);
-      if (pastA !== pastB) return pastA ? 1 : -1;
-      return pastA ? b.startsAt.localeCompare(a.startsAt) : a.startsAt.localeCompare(b.startsAt);
+      const closedA = isClosed(a);
+      const closedB = isClosed(b);
+      if (closedA !== closedB) return closedA ? 1 : -1;
+      return closedA ? b.startsAt.localeCompare(a.startsAt) : a.startsAt.localeCompare(b.startsAt);
     });
-  }, [events, query, type, status, now]);
+  }, [events, query, type, status]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const upcoming = events.filter((event) => !isPast(event, now) && event.status !== "cancelled");
+  const upcoming = events.filter((event) => !isClosed(event));
 
   const reset = <T,>(setter: (value: T) => void) => (value: T) => {
     setPage(1);
@@ -138,7 +137,7 @@ export default function AdminEventsContent({
     }
   };
 
-  const quickUpdate = async (event: AdminEvent, patch: { registrationOpen?: boolean; status?: AdminEvent["status"] }) => {
+  const quickUpdate = async (event: AdminEvent, patch: EventQuickPatch, done?: string) => {
     setBusyIds((current) => [...current, event.id]);
     try {
       const { event: updated } = await adminFetch<{ event: AdminEvent }>(`/api/admin/events/${event.id}`, {
@@ -146,6 +145,7 @@ export default function AdminEventsContent({
         body: { quick: true, ...patch },
       });
       replaceEvent(updated);
+      toast.success(done ?? "Đã cập nhật sự kiện", { timeout: 2500 });
     } catch (error) {
       toast.danger("Chưa cập nhật được", {
         description: error instanceof Error ? error.message : "Vui lòng thử lại.",
@@ -257,7 +257,7 @@ export default function AdminEventsContent({
                   <th className="px-4 py-3">Loại</th>
                   <th className="px-4 py-3">Đăng ký</th>
                   <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-5 py-3 text-right">Thao tác</th>
+                  <th className="w-16 px-3 py-3" aria-label="Thao tác" />
                 </tr>
               </thead>
               <tbody>
@@ -304,36 +304,24 @@ export default function AdminEventsContent({
                           {event.capacity ? ` / ${event.capacity}` : ""} người
                         </button>
                         <span className="block text-xs font-bold text-[#98a2b3]">
-                          {event.registrationOpen ? "Đang mở đăng ký" : "Đóng đăng ký"}
+                          {event.registrationOpen && !isClosed(event) ? "Đang mở đăng ký" : "Đóng đăng ký"}
                         </span>
                       </td>
                       <td className="px-4 py-4">
                         <Pill className={eventStatusClassName[event.status]}>{EVENT_STATUS_LABELS[event.status]}</Pill>
                       </td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <button type="button" onClick={() => setEditing(event)} className={smallButtonClassName}>
-                            Sửa
-                          </button>
-                          <button type="button" onClick={() => setRegistrationsFor(event.id)} className={smallButtonClassName}>
-                            Đăng ký ({event.registrationCount})
-                          </button>
-                          <button
-                            type="button"
-                            disabled={rowBusy || event.status === "ended" || event.status === "cancelled"}
-                            onClick={() => quickUpdate(event, { registrationOpen: !event.registrationOpen })}
-                            className={smallButtonClassName}
-                          >
-                            {event.registrationOpen ? "Đóng đăng ký" : "Mở đăng ký"}
-                          </button>
-                          <Link
-                            href={event.type === "outreach" ? "/preachout" : "/calendar"}
-                            target="_blank"
-                            className={`${smallButtonClassName} no-underline`}
-                          >
-                            Xem
-                          </Link>
-                        </div>
+                      <td className="px-3 py-3 text-right">
+                        <AdminEventActionMenu
+                          event={event}
+                          busy={rowBusy || busy}
+                          onEdit={() => setEditing(event)}
+                          onRegistrations={() => setRegistrationsFor(event.id)}
+                          onQuick={(patch) =>
+                            quickUpdate(event, patch, patch.cancelled === false ? "Đã khôi phục sự kiện" : undefined)
+                          }
+                          onCancel={() => setCancelling(event)}
+                          onDelete={() => remove(event)}
+                        />
                       </td>
                     </tr>
                   );
@@ -367,6 +355,27 @@ export default function AdminEventsContent({
           onSubmit={save}
           onDelete={editing === "new" ? undefined : () => remove(editing)}
         />
+      )}
+
+      {cancelling && (
+        <AdminConfirmDialog
+          title="Huỷ sự kiện?"
+          confirmLabel="Huỷ sự kiện"
+          tone="danger"
+          busy={busyIds.includes(cancelling.id)}
+          onClose={() => setCancelling(null)}
+          onConfirm={async () => {
+            await quickUpdate(cancelling, { cancelled: true }, "Đã huỷ sự kiện");
+            setCancelling(null);
+          }}
+        >
+          <p>
+            “{cancelling.title}” sẽ bị gỡ khỏi trang công khai và đóng đăng ký.
+            {cancelling.registrationCount > 0 &&
+              ` Hiện có ${cancelling.registrationCount} lượt đăng ký — hãy báo cho người đăng ký biết.`}
+          </p>
+          <p className="mt-2">Bạn có thể khôi phục lại sự kiện từ menu thao tác.</p>
+        </AdminConfirmDialog>
       )}
 
       {addingType && (

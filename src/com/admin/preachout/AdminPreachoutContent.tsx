@@ -48,7 +48,6 @@ export default function AdminPreachoutContent({
   const [editing, setEditing] = useState<AdminTestimony | "new" | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyIds, setBusyIds] = useState<number[]>([]);
-  const [now] = useState(() => Date.now());
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -68,7 +67,7 @@ export default function AdminPreachoutContent({
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const upcomingOutreach = outreachEvents
-    .filter((event) => new Date(event.endsAt ?? event.startsAt).getTime() >= now && event.status !== "cancelled")
+    .filter((event) => event.status !== "ended" && event.status !== "cancelled")
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const outreachRegistered = upcomingOutreach.reduce((sum, event) => sum + event.registered, 0);
 

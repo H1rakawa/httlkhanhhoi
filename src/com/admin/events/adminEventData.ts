@@ -1,4 +1,10 @@
-import { EVENT_CATEGORIES, EVENT_STATUS_LABELS, type EventCategory, type EventStatus } from "@/lib/events/types";
+import {
+  EVENT_CATEGORIES,
+  EVENT_STATUS_LABELS,
+  EVENT_STATUSES,
+  type EventCategory,
+  type EventStatus,
+} from "@/lib/events/types";
 
 /** Slug của phân loại (bảng event_types). "regular" và "outreach" là loại hệ thống. */
 export type AdminEventType = string;
@@ -17,6 +23,9 @@ export type AdminEvent = {
   capacity: number | null;
   imageUrl: string | null;
   mediaAssetId: string | null;
+  /** Ban mục vụ đã huỷ sự kiện (giá trị duy nhất được lưu về trạng thái). */
+  cancelled: boolean;
+  /** Tính từ thời gian diễn ra và `cancelled` — xem eventStatus(). */
   status: EventStatus;
   schedule: string[];
   registrationOpen: boolean;
@@ -76,13 +85,12 @@ export const REGISTRATION_STATUS_LABELS: Record<AdminRegistrationStatus, string>
   cancelled: "Đã huỷ",
 };
 
-export const EVENT_STATUSES = Object.keys(EVENT_STATUS_LABELS) as EventStatus[];
-export { EVENT_CATEGORIES, EVENT_STATUS_LABELS };
+export { EVENT_CATEGORIES, EVENT_STATUS_LABELS, EVENT_STATUSES };
 
 export const eventStatusClassName: Record<EventStatus, string> = {
   preparing: "bg-[#f2f4f7] text-[#475467]",
-  open: "bg-[#e7f6ec] text-[#1b7a3d]",
   upcoming: "bg-[#eaf3ff] text-[#0058b0]",
+  ongoing: "bg-[#e7f6ec] text-[#1b7a3d]",
   ended: "bg-[#eef0f3] text-[#667085]",
   cancelled: "bg-[#fff1f0] text-[#b42318]",
 };
@@ -92,10 +100,6 @@ export const registrationStatusClassName: Record<AdminRegistrationStatus, string
   attended: "bg-[#e7f6ec] text-[#1b7a3d]",
   cancelled: "bg-[#fff1f0] text-[#b42318]",
 };
-
-export function isEventStatus(value: unknown): value is EventStatus {
-  return typeof value === "string" && value in EVENT_STATUS_LABELS;
-}
 
 export function isEventCategory(value: unknown): value is EventCategory {
   return typeof value === "string" && (EVENT_CATEGORIES as readonly string[]).includes(value);

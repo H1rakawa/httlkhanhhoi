@@ -4,15 +4,14 @@ import { deleteAdminEvent, parseEventInput, updateAdminEvent } from "@/lib/admin
 import { linkMediaAsset, removeMediaAsset } from "@/lib/admin/media";
 import { logAdminActivity } from "@/lib/admin/prayers";
 import { badRequest, parseRouteId, readJsonBody, requireStaffApi } from "@/lib/admin/staff";
-import { isEventStatus } from "@/com/admin/events/adminEventData";
 
 type RouteProps = { params: Promise<{ id: string }> };
 
 const FORBIDDEN = "Bạn không có quyền quản lý sự kiện.";
 
 /**
- * Sửa sự kiện. Gửi toàn bộ form, hoặc { quick: true, status?, registrationOpen?, featured? }
- * để bật / tắt nhanh từ bảng.
+ * Sửa sự kiện. Gửi toàn bộ form, hoặc { quick: true, cancelled?, registrationOpen?, featured? }
+ * để huỷ / khôi phục / bật tắt nhanh từ bảng. Trạng thái khác tính theo thời gian, không lưu.
  */
 export async function PATCH(request: Request, { params }: RouteProps) {
   const staff = await requireStaffApi(FORBIDDEN);
@@ -27,9 +26,10 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   try {
     if (body.quick === true) {
       patch = {};
-      if (body.status !== undefined) {
-        if (!isEventStatus(body.status)) throw new Error("Trạng thái không hợp lệ.");
-        patch.status = body.status;
+      if (typeof body.cancelled === "boolean") {
+        patch.status = body.cancelled ? "cancelled" : "scheduled";
+        // Huỷ sự kiện thì đóng luôn đăng ký.
+        if (body.cancelled) patch.registration_open = false;
       }
       if (typeof body.registrationOpen === "boolean") patch.registration_open = body.registrationOpen;
       if (typeof body.featured === "boolean") patch.featured = body.featured;
@@ -47,7 +47,12 @@ export async function PATCH(request: Request, { params }: RouteProps) {
     await Promise.all([
       linkMediaAsset(staff.accessToken, patch.media_asset_id as string | null, "events", id),
       logAdminActivity(staff.accessToken, staff.userId, [
-        { action: "update", targetTable: "events", targetId: id, metadata: { title: event.title } },
+        {
+          action: body.quick === true && typeof body.cancelled === "boolean" ? (body.cancelled ? "cancel" : "restore") : "update",
+          targetTable: "events",
+          targetId: id,
+          metadata: { title: event.title },
+        },
       ]),
     ]);
     return NextResponse.json({ event });

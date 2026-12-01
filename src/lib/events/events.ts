@@ -4,12 +4,7 @@ import {
   getCurrentAccount,
   supabaseDataRequest,
 } from "@/lib/supabase/auth";
-import type {
-  ChurchEvent,
-  EventCategory,
-  EventStatus,
-  EventViewer,
-} from "@/lib/events/types";
+import { eventStatus, type ChurchEvent, type EventCategory, type EventViewer } from "@/lib/events/types";
 
 type EventRow = {
   id: number;
@@ -22,7 +17,7 @@ type EventRow = {
   category: EventCategory;
   capacity: number | null;
   image_url: string | null;
-  status: EventStatus;
+  status: "scheduled" | "cancelled";
   schedule: unknown;
   registration_open: boolean;
   featured: boolean;
@@ -74,7 +69,7 @@ function toChurchEvent(row: EventRow, counts: Map<string, number>): ChurchEvent 
     capacity: row.capacity,
     registered: counts.get(id) ?? 0,
     imageUrl: row.image_url || row.media_asset?.public_url || null,
-    status: row.status,
+    status: eventStatus({ startsAt: row.event_time, endsAt: row.end_time, cancelled: row.status === "cancelled" }),
     schedule: normalizeSchedule(row.schedule),
     registrationOpen: row.registration_open,
     featured: row.featured,

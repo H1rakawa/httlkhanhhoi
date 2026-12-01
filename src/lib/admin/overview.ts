@@ -206,6 +206,8 @@ const ACTION_LABELS: Record<string, string> = {
   grade: "đã chấm",
   change_role: "đã đổi vai trò",
   block: "đã khoá tài khoản",
+  cancel: "đã huỷ",
+  restore: "đã khôi phục",
   unblock: "đã mở khoá tài khoản",
 };
 
