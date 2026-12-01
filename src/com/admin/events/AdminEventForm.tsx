@@ -79,7 +79,8 @@ export default function AdminEventForm({
   const [mediaAssetId, setMediaAssetId] = useState<string | null>(event?.mediaAssetId ?? null);
   const [status, setStatus] = useState(event?.status ?? "upcoming");
   const [schedule, setSchedule] = useState((event?.schedule ?? []).join("\n"));
-  const [registrationOpen, setRegistrationOpen] = useState(event?.registrationOpen ?? false);
+  // Mở/đóng đăng ký thao tác ở bảng sự kiện; form giữ nguyên giá trị hiện có.
+  const registrationOpen = event?.registrationOpen ?? false;
   const [featured, setFeatured] = useState(event?.featured ?? false);
   const [error, setError] = useState("");
 
@@ -141,8 +142,8 @@ export default function AdminEventForm({
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} className={inputClassName} />
         </Field>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Loại" required hint="Truyền giảng hiển thị ở /preachout">
+        <div className="grid gap-4 sm:grid-cols-3 sm:gap-y-1.5">
+          <Field label="Loại" required>
             <AdminSelect
               variant="field"
               label="Loại sự kiện"
@@ -161,6 +162,21 @@ export default function AdminEventForm({
               options={EVENT_CATEGORIES.map((value) => ({ value: value, label: value }))}
             />
           </Field>
+          <Field label="Trạng thái" required>
+            <AdminSelect
+              variant="field"
+              label="Trạng thái"
+              value={status}
+              onChange={(next) => setStatus(next as AdminEvent["status"])}
+              options={EVENT_STATUSES.map((value) => ({ value: value, label: EVENT_STATUS_LABELS[value] }))}
+            />
+          </Field>
+          <p className="text-xs font-semibold text-[#8a94a6] sm:col-span-3">
+            Sự kiện loại Truyền giảng hiển thị ở /preachout, các loại khác hiển thị ở /calendar.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Bắt đầu" required hint="Giờ Việt Nam">
             <input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className={inputClassName} />
           </Field>
@@ -179,26 +195,9 @@ export default function AdminEventForm({
               className={inputClassName}
             />
           </Field>
-          <Field label="Trạng thái" required>
-            <AdminSelect
-              variant="field"
-              label="Trạng thái"
-              value={status}
-              onChange={(next) => setStatus(next as AdminEvent["status"])}
-              options={EVENT_STATUSES.map((value) => ({ value: value, label: EVENT_STATUS_LABELS[value] }))}
-            />
-          </Field>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Toggle
-            checked={registrationOpen}
-            onChange={setRegistrationOpen}
-            label="Mở đăng ký"
-            description="Thành viên và khách đăng ký được trên web"
-          />
-          <Toggle checked={featured} onChange={setFeatured} label="Sự kiện nổi bật" description="Ưu tiên hiển thị đầu trang" />
-        </div>
+        <Toggle checked={featured} onChange={setFeatured} label="Sự kiện nổi bật" description="Ưu tiên hiển thị đầu trang" />
 
         <Field label="Mô tả">
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={5000} className={textareaClassName} />
