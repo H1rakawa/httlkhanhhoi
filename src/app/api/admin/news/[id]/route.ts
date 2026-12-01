@@ -39,7 +39,7 @@ export async function PATCH(request: Request, { params }: RouteProps) {
       if (body.status !== undefined) {
         if (!isNewsStatus(body.status)) throw new Error("Trạng thái không hợp lệ.");
         if (body.status === "published" && !current.photo_url) {
-          throw new Error("Bài viết cần có ảnh bìa trước khi đăng. Bấm “Sửa” để thêm ảnh.");
+          throw new Error("Bài viết cần có ảnh bìa trước khi đăng. Chọn “Chỉnh sửa” để thêm ảnh.");
         }
         patch.status = body.status;
         if (body.status === "published" && !current.published_at) patch.published_at = new Date().toISOString();

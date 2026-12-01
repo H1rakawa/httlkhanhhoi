@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   AdminDrawer,
+  AdminSelect,
   ConfirmDeleteButton,
   Field,
   ImageField,
@@ -130,26 +131,22 @@ export default function AdminEventForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Loại" required hint="Truyền giảng hiển thị ở /preachout">
-            <select value={type} onChange={(e) => setType(e.target.value as AdminEventType)} className={inputClassName}>
-              {(Object.keys(EVENT_TYPE_LABELS) as AdminEventType[]).map((value) => (
-                <option key={value} value={value}>
-                  {EVENT_TYPE_LABELS[value]}
-                </option>
-              ))}
-            </select>
+            <AdminSelect
+              variant="field"
+              label="Loại sự kiện"
+              value={type}
+              onChange={(next) => setType(next as AdminEventType)}
+              options={(Object.keys(EVENT_TYPE_LABELS) as AdminEventType[]).map((value) => ({ value: value, label: EVENT_TYPE_LABELS[value] }))}
+            />
           </Field>
           <Field label="Chuyên mục" required>
-            <select
+            <AdminSelect
+              variant="field"
+              label="Chuyên mục"
               value={category}
-              onChange={(e) => setCategory(e.target.value as AdminEvent["category"])}
-              className={inputClassName}
-            >
-              {EVENT_CATEGORIES.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setCategory(next as AdminEvent["category"])}
+              options={EVENT_CATEGORIES.map((value) => ({ value: value, label: value }))}
+            />
           </Field>
           <Field label="Bắt đầu" required hint="Giờ Việt Nam">
             <input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className={inputClassName} />
@@ -170,13 +167,13 @@ export default function AdminEventForm({
             />
           </Field>
           <Field label="Trạng thái" required>
-            <select value={status} onChange={(e) => setStatus(e.target.value as AdminEvent["status"])} className={inputClassName}>
-              {EVENT_STATUSES.map((value) => (
-                <option key={value} value={value}>
-                  {EVENT_STATUS_LABELS[value]}
-                </option>
-              ))}
-            </select>
+            <AdminSelect
+              variant="field"
+              label="Trạng thái"
+              value={status}
+              onChange={(next) => setStatus(next as AdminEvent["status"])}
+              options={EVENT_STATUSES.map((value) => ({ value: value, label: EVENT_STATUS_LABELS[value] }))}
+            />
           </Field>
         </div>
 

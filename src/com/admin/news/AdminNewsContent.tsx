@@ -1,7 +1,6 @@
 "use client";
 
 import { toast } from "@heroui/react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import Pagination from "@/com/lib/Pagination";
 import {
@@ -14,9 +13,9 @@ import {
   AdminToolbar,
   Pill,
   primaryButtonClassName,
-  smallButtonClassName,
 } from "@/com/admin/ui/AdminUi";
 import { adminFetch, formatVnDate } from "@/com/admin/ui/adminClient";
+import AdminNewsActionMenu from "./AdminNewsActionMenu";
 import AdminNewsForm, { type NewsFormValues } from "./AdminNewsForm";
 import {
   NEWS_CATEGORIES,
@@ -118,6 +117,7 @@ export default function AdminNewsContent({
         body: { quick: true, ...patch },
       });
       replace(updated);
+      toast.success("Đã cập nhật bài viết", { timeout: 2500 });
     } catch (error) {
       fail("Chưa cập nhật được", error);
     } finally {
@@ -187,7 +187,7 @@ export default function AdminNewsContent({
                   <th className="px-4 py-3">Chuyên mục</th>
                   <th className="px-4 py-3">Ngày đăng</th>
                   <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-5 py-3 text-right">Thao tác</th>
+                  <th className="w-16 px-3 py-3" aria-label="Thao tác" />
                 </tr>
               </thead>
               <tbody>
@@ -225,29 +225,14 @@ export default function AdminNewsContent({
                       <td className="px-4 py-4">
                         <Pill className={newsStatusClassName[post.status]}>{NEWS_STATUS_LABELS[post.status]}</Pill>
                       </td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <button type="button" onClick={() => setEditing(post)} className={smallButtonClassName}>
-                            Sửa
-                          </button>
-                          {post.status === "published" ? (
-                            <button type="button" disabled={rowBusy} onClick={() => quick(post, { status: "archived" })} className={smallButtonClassName}>
-                              Lưu trữ
-                            </button>
-                          ) : (
-                            <button type="button" disabled={rowBusy} onClick={() => quick(post, { status: "published" })} className={smallButtonClassName}>
-                              Đăng
-                            </button>
-                          )}
-                          <button type="button" disabled={rowBusy} onClick={() => quick(post, { featured: !post.featured })} className={smallButtonClassName}>
-                            {post.featured ? "Bỏ nổi bật" : "Nổi bật"}
-                          </button>
-                          {post.status === "published" && (
-                            <Link href={`/news/${post.slug}`} target="_blank" className={`${smallButtonClassName} no-underline`}>
-                              Xem
-                            </Link>
-                          )}
-                        </div>
+                      <td className="px-3 py-3 text-right">
+                        <AdminNewsActionMenu
+                          post={post}
+                          busy={rowBusy || busy}
+                          onEdit={() => setEditing(post)}
+                          onQuick={(patch) => quick(post, patch)}
+                          onDelete={() => remove(post)}
+                        />
                       </td>
                     </tr>
                   );

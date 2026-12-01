@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   AdminDrawer,
+  AdminSelect,
   ConfirmDeleteButton,
   Field,
   ImageField,
@@ -142,37 +143,37 @@ export default function AdminNewsForm({
             />
           </Field>
           <Field label="Chuyên mục" required>
-            <select value={category} onChange={(e) => setCategory(e.target.value as AdminNewsPost["category"])} className={inputClassName}>
-              {NEWS_CATEGORIES.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
+            <AdminSelect
+              variant="field"
+              label="Chuyên mục"
+              value={category}
+              onChange={(next) => setCategory(next as AdminNewsPost["category"])}
+              options={NEWS_CATEGORIES.map((value) => ({ value: value, label: value }))}
+            />
           </Field>
           <Field label="Tác giả">
             <input value={authorName} onChange={(e) => setAuthorName(e.target.value)} maxLength={120} className={inputClassName} />
           </Field>
           <Field label="Trạng thái" required>
-            <select value={status} onChange={(e) => setStatus(e.target.value as AdminNewsStatus)} className={inputClassName}>
-              {(Object.keys(NEWS_STATUS_LABELS) as AdminNewsStatus[]).map((value) => (
-                <option key={value} value={value}>
-                  {NEWS_STATUS_LABELS[value]}
-                </option>
-              ))}
-            </select>
+            <AdminSelect
+              variant="field"
+              label="Trạng thái"
+              value={status}
+              onChange={(next) => setStatus(next as AdminNewsStatus)}
+              options={(Object.keys(NEWS_STATUS_LABELS) as AdminNewsStatus[]).map((value) => ({ value: value, label: NEWS_STATUS_LABELS[value] }))}
+            />
           </Field>
           <Field label="Ngày đăng" hint="Để trống: lấy thời điểm bấm đăng">
             <input type="datetime-local" value={publishedAt} onChange={(e) => setPublishedAt(e.target.value)} className={inputClassName} />
           </Field>
           <Field label="Hình minh hoạ dự phòng">
-            <select value={imageKey} onChange={(e) => setImageKey(e.target.value as AdminNewsPost["imageKey"])} className={inputClassName}>
-              {NEWS_IMAGE_KEYS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+            <AdminSelect
+              variant="field"
+              label="Hình minh hoạ dự phòng"
+              value={imageKey}
+              onChange={(next) => setImageKey(next as AdminNewsPost["imageKey"])}
+              options={NEWS_IMAGE_KEYS.map((item) => ({ value: item.value, label: item.label }))}
+            />
           </Field>
         </div>
 

@@ -8,12 +8,24 @@ export type AdminStatValues = {
   upcomingEvents: number | null;
 };
 
+export type AdminTodoKey = "prayers" | "testimonies" | "contacts" | "grading" | "drafts";
+
+/** Một mục cụ thể đang chờ xử lý (tối đa vài mục mới nhất mỗi nhóm). */
+export type AdminTodoItem = {
+  id: number;
+  title: string;
+  meta: string;
+  createdAt: string;
+  href: string;
+};
+
 export type AdminTodo = {
-  key: "prayers" | "contacts" | "grading";
+  key: AdminTodoKey;
   title: string;
   count: number | null;
   href: string;
   action: string;
+  items: AdminTodoItem[];
 };
 
 export type AdminProgressItem = {
@@ -59,6 +71,121 @@ async function count(path: string, accessToken: string) {
   } catch {
     return null;
   }
+}
+
+const TODO_PREVIEW = 3;
+
+/** Đếm tổng và lấy vài dòng mới nhất trong một lần gọi. */
+async function pending<T>(path: string, accessToken: string) {
+  try {
+    const { data, total } = await supabaseCountedRequest<T[]>(`${path}&limit=${TODO_PREVIEW}`, accessToken);
+    return { count: total, rows: Array.isArray(data) ? data : [] };
+  } catch {
+    return { count: null, rows: [] as T[] };
+  }
+}
+
+const clip = (value: string | null | undefined, max = 70) => {
+  const text = (value ?? "").replace(/\s+/g, " ").trim();
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+};
+
+async function getTodos(accessToken: string): Promise<AdminTodo[]> {
+  const [prayers, testimonies, contacts, grading, drafts] = await Promise.all([
+    pending<{ id: number; title: string; is_anonymous: boolean | null; created_at: string; author: Person }>(
+      "prayer_requests?select=id,title,is_anonymous,created_at,author:user_id(name,email,avatar_url)&status=eq.pending&order=created_at.desc",
+      accessToken,
+    ),
+    pending<{ id: number; name: string; quote: string; created_at: string }>(
+      "testimonies?select=id,name,quote,created_at&status=eq.pending&order=created_at.desc",
+      accessToken,
+    ),
+    pending<{ id: number; name: string; message: string; created_at: string }>(
+      "contact_messages?select=id,name,message,created_at&status=eq.new&order=created_at.desc",
+      accessToken,
+    ),
+    pending<{ id: number; assignment_id: number; submitted_at: string | null; student: Person; assignment: { title: string } | null }>(
+      "submissions?select=id,assignment_id,submitted_at,student:user_id(name,email,avatar_url),assignment:assignment_id(title)&status=eq.submitted&order=submitted_at.desc",
+      accessToken,
+    ),
+    pending<{ id: number; title: string; category: string | null; updated_at: string | null; created_at: string }>(
+      "news_posts?select=id,title,category,updated_at,created_at&status=eq.draft&order=updated_at.desc",
+      accessToken,
+    ),
+  ]);
+
+  return [
+    {
+      key: "prayers",
+      title: "Lời cầu thay chờ duyệt",
+      count: prayers.count,
+      href: "/admin/pray",
+      action: "Mở trang cầu thay",
+      items: prayers.rows.map((row) => ({
+        id: row.id,
+        title: clip(row.title),
+        meta: row.is_anonymous ? "Ẩn danh" : personName(row.author),
+        createdAt: row.created_at,
+        href: "/admin/pray",
+      })),
+    },
+    {
+      key: "testimonies",
+      title: "Lời làm chứng chờ duyệt",
+      count: testimonies.count,
+      href: "/admin/preachout",
+      action: "Mở trang làm chứng",
+      items: testimonies.rows.map((row) => ({
+        id: row.id,
+        title: clip(row.quote),
+        meta: row.name || "Thành viên",
+        createdAt: row.created_at,
+        href: "/admin/preachout",
+      })),
+    },
+    {
+      key: "contacts",
+      title: "Lời nhắn liên hệ mới",
+      count: contacts.count,
+      href: "/admin/contact",
+      action: "Mở hộp thư",
+      items: contacts.rows.map((row) => ({
+        id: row.id,
+        title: clip(row.message),
+        meta: row.name || "Khách",
+        createdAt: row.created_at,
+        href: "/admin/contact",
+      })),
+    },
+    {
+      key: "grading",
+      title: "Bài nộp chờ chấm",
+      count: grading.count,
+      href: "/admin/assignment",
+      action: "Xem bài tập",
+      items: grading.rows.map((row) => ({
+        id: row.id,
+        title: row.assignment?.title ?? "Bài tập",
+        meta: personName(row.student),
+        createdAt: row.submitted_at ?? "",
+        href: `/admin/assignment/${row.assignment_id}`,
+      })),
+    },
+    {
+      key: "drafts",
+      title: "Bài viết còn nháp",
+      count: drafts.count,
+      href: "/admin/news",
+      action: "Mở tin tức",
+      items: drafts.rows.map((row) => ({
+        id: row.id,
+        title: clip(row.title),
+        meta: row.category ?? "Tin tức",
+        createdAt: row.updated_at ?? row.created_at,
+        href: "/admin/news",
+      })),
+    },
+  ];
 }
 
 async function list<T>(path: string, accessToken: string) {
@@ -259,9 +386,7 @@ export async function getAdminOverview(accessToken: string): Promise<AdminOvervi
     assignments,
     libraryResources,
     upcomingEvents,
-    pendingPrayers,
-    newContacts,
-    awaitingGrade,
+    todos,
     progress,
     activities,
   ] = await Promise.all([
@@ -269,38 +394,14 @@ export async function getAdminOverview(accessToken: string): Promise<AdminOvervi
     count("assignments?select=id", accessToken),
     count("resources?select=id&is_published=is.true", accessToken),
     count(`events?select=id&event_time=gte.${nowIso}&status=neq.cancelled`, accessToken),
-    count("prayer_requests?select=id&status=eq.pending", accessToken),
-    count("contact_messages?select=id&status=eq.new", accessToken),
-    count("submissions?select=id&status=eq.submitted", accessToken),
+    getTodos(accessToken),
     getProgress(accessToken),
     getRecentActivities(accessToken),
   ]);
 
   return {
     stats: { totalMembers, assignments, libraryResources, upcomingEvents },
-    todos: [
-      {
-        key: "prayers",
-        title: "Lời cầu thay chờ duyệt",
-        count: pendingPrayers,
-        href: "/admin/pray",
-        action: "Đi tới duyệt",
-      },
-      {
-        key: "contacts",
-        title: "Lời nhắn liên hệ mới",
-        count: newContacts,
-        href: "/admin/contact",
-        action: "Mở hộp thư",
-      },
-      {
-        key: "grading",
-        title: "Bài nộp chờ chấm",
-        count: awaitingGrade,
-        href: "/admin/assignment",
-        action: "Xem bài tập",
-      },
-    ],
+    todos,
     progress,
     activities,
   };
