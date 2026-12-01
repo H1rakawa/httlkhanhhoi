@@ -1,6 +1,9 @@
 import { EVENT_CATEGORIES, EVENT_STATUS_LABELS, type EventCategory, type EventStatus } from "@/lib/events/types";
 
-export type AdminEventType = "regular" | "outreach";
+/** Slug của phân loại (bảng event_types). "regular" và "outreach" là loại hệ thống. */
+export type AdminEventType = string;
+
+export type EventTypeOption = { slug: string; label: string; isSystem: boolean };
 
 export type AdminEvent = {
   id: number;
@@ -39,10 +42,33 @@ export type AdminRegistration = {
   createdAt: string;
 };
 
-export const EVENT_TYPE_LABELS: Record<AdminEventType, string> = {
+export const EVENT_TYPE_LABELS: Record<string, string> = {
   regular: "Sinh hoạt",
   outreach: "Truyền giảng",
 };
+
+/** Phân loại mặc định, dùng khi chưa tải được bảng event_types. */
+export const DEFAULT_EVENT_TYPES: EventTypeOption[] = [
+  { slug: "regular", label: "Sinh hoạt", isSystem: true },
+  { slug: "outreach", label: "Truyền giảng", isSystem: true },
+];
+
+export function eventTypeLabel(types: EventTypeOption[], slug: string) {
+  return types.find((type) => type.slug === slug)?.label ?? EVENT_TYPE_LABELS[slug] ?? slug;
+}
+
+/** "Thờ phượng Chúa Nhật" → "tho_phuong_chua_nhat". */
+export function eventTypeSlug(label: string) {
+  return label
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40)
+    .replace(/_+$/g, "");
+}
 
 export const REGISTRATION_STATUS_LABELS: Record<AdminRegistrationStatus, string> = {
   registered: "Đã đăng ký",

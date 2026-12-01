@@ -18,9 +18,9 @@ import {
   EVENT_CATEGORIES,
   EVENT_STATUS_LABELS,
   EVENT_STATUSES,
-  EVENT_TYPE_LABELS,
   type AdminEvent,
   type AdminEventType,
+  type EventTypeOption,
 } from "./adminEventData";
 
 export type EventFormValues = {
@@ -43,6 +43,9 @@ export type EventFormValues = {
 export default function AdminEventForm({
   event,
   defaultType,
+  types,
+  pickedType,
+  onAddType,
   busy,
   onClose,
   onSubmit,
@@ -50,6 +53,10 @@ export default function AdminEventForm({
 }: {
   event: AdminEvent | null;
   defaultType: AdminEventType;
+  types: EventTypeOption[];
+  /** Phân loại vừa được thêm từ hộp thoại: chọn luôn cho form. */
+  pickedType: AdminEventType | null;
+  onAddType: () => void;
   busy: boolean;
   onClose: () => void;
   onSubmit: (values: EventFormValues) => void;
@@ -61,6 +68,11 @@ export default function AdminEventForm({
   const [startsAt, setStartsAt] = useState(toVnInputValue(event?.startsAt));
   const [endsAt, setEndsAt] = useState(toVnInputValue(event?.endsAt));
   const [type, setType] = useState<AdminEventType>(event?.type ?? defaultType);
+  const [lastPicked, setLastPicked] = useState(pickedType);
+  if (pickedType !== lastPicked) {
+    setLastPicked(pickedType);
+    if (pickedType) setType(pickedType);
+  }
   const [category, setCategory] = useState(event?.category ?? EVENT_CATEGORIES[0]);
   const [capacity, setCapacity] = useState(event?.capacity ? String(event.capacity) : "");
   const [imageUrl, setImageUrl] = useState(event?.imageUrl ?? "");
@@ -136,7 +148,8 @@ export default function AdminEventForm({
               label="Loại sự kiện"
               value={type}
               onChange={(next) => setType(next as AdminEventType)}
-              options={(Object.keys(EVENT_TYPE_LABELS) as AdminEventType[]).map((value) => ({ value: value, label: EVENT_TYPE_LABELS[value] }))}
+              options={types.map((option) => ({ value: option.slug, label: option.label }))}
+              footerAction={{ label: "Thêm phân loại mới", onSelect: onAddType }}
             />
           </Field>
           <Field label="Chuyên mục" required>

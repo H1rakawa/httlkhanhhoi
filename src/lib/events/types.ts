@@ -17,7 +17,8 @@ export type ChurchEvent = {
   /** ISO timestamp của giờ bắt đầu. */
   startsAt: string;
   endsAt: string | null;
-  type: "regular" | "outreach";
+  /** "regular", "outreach" hoặc slug phân loại do ban mục vụ thêm. */
+  type: string;
   category: EventCategory;
   capacity: number | null;
   registered: number;

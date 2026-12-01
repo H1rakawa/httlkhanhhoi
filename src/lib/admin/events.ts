@@ -6,6 +6,8 @@ import {
   type AdminEvent,
   type AdminRegistration,
   type AdminRegistrationStatus,
+  type EventTypeOption,
+  eventTypeSlug,
 } from "@/com/admin/events/adminEventData";
 
 const EVENT_SELECT = [
@@ -104,7 +106,9 @@ export function parseEventInput(body: Record<string, unknown>) {
     }
   }
 
-  if (body.type !== "regular" && body.type !== "outreach") throw new Error("Loại sự kiện không hợp lệ.");
+  if (typeof body.type !== "string" || !/^[a-z0-9_]{2,40}$/.test(body.type)) {
+    throw new Error("Loại sự kiện không hợp lệ.");
+  }
   if (!isEventCategory(body.category)) throw new Error("Chuyên mục không hợp lệ.");
   if (!isEventStatus(body.status)) throw new Error("Trạng thái không hợp lệ.");
 
@@ -240,4 +244,47 @@ export async function deleteEventRegistrations(accessToken: string, eventId: str
     { method: "DELETE", headers: { Prefer: "return=representation" } },
   );
   return rows.map((row) => row.id);
+}
+
+type EventTypeRow = { slug: string; label: string; is_system: boolean };
+
+const toEventType = (row: EventTypeRow): EventTypeOption => ({
+  slug: row.slug,
+  label: row.label,
+  isSystem: row.is_system,
+});
+
+/** Phân loại sự kiện: loại hệ thống trước, sau đó theo thứ tự tạo. */
+export async function getEventTypes(accessToken: string) {
+  const rows = await supabaseDataRequest<EventTypeRow[]>(
+    "event_types?select=slug,label,is_system&order=is_system.desc,created_at.asc",
+    accessToken,
+  );
+  return rows.map(toEventType);
+}
+
+export async function createEventType(accessToken: string, userId: string, rawLabel: unknown) {
+  const label = requiredText(rawLabel, 60, "Tên phân loại");
+  const base = eventTypeSlug(label);
+  if (base.length < 2) throw new Error("Tên phân loại cần có ít nhất 2 chữ cái hoặc số.");
+
+  const existing = await getEventTypes(accessToken);
+  const lower = label.toLocaleLowerCase("vi");
+  if (existing.some((type) => type.label.toLocaleLowerCase("vi") === lower)) {
+    throw new Error(`Phân loại “${label}” đã có.`);
+  }
+  const taken = new Set(existing.map((type) => type.slug));
+  let slug = base;
+  for (let index = 2; taken.has(slug); index += 1) slug = `${base.slice(0, 36)}_${index}`;
+
+  const rows = await supabaseDataRequest<EventTypeRow[]>(
+    "event_types?select=slug,label,is_system",
+    accessToken,
+    {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ slug, label, created_by: userId }),
+    },
+  );
+  return toEventType(rows[0]);
 }

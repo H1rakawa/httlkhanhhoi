@@ -17,22 +17,23 @@ import {
   smallButtonClassName,
 } from "@/com/admin/ui/AdminUi";
 import { adminFetch, formatVnDateTime } from "@/com/admin/ui/adminClient";
+import AddEventTypeDialog from "./AddEventTypeDialog";
 import AdminEventForm, { type EventFormValues } from "./AdminEventForm";
 import AdminEventRegistrations from "./AdminEventRegistrations";
 import {
   EVENT_STATUS_LABELS,
   EVENT_STATUSES,
-  EVENT_TYPE_LABELS,
   eventStatusClassName,
+  eventTypeLabel,
   type AdminEvent,
   type AdminEventType,
+  type EventTypeOption,
 } from "./adminEventData";
 
 const PAGE_SIZE = 10;
 
 type TypeFilter = "all" | AdminEventType;
 type StatusFilter = "all" | AdminEvent["status"];
-type TimeFilter = "upcoming" | "past" | "all";
 
 function isPast(event: AdminEvent, now: number) {
   return new Date(event.endsAt ?? event.startsAt).getTime() < now;
@@ -42,16 +43,21 @@ export default function AdminEventsContent({
   initialEvents,
   loadError,
   initialType,
+  initialTypes,
 }: {
   initialEvents: AdminEvent[];
   loadError: string | null;
   initialType: TypeFilter;
+  initialTypes: EventTypeOption[];
 }) {
   const [events, setEvents] = useState(initialEvents);
   const [query, setQuery] = useState("");
   const [type, setType] = useState<TypeFilter>(initialType);
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [time, setTime] = useState<TimeFilter>("upcoming");
+  const [types, setTypes] = useState(initialTypes);
+  const [addingType, setAddingType] = useState<"filter" | "form" | null>(null);
+  const [typeBusy, setTypeBusy] = useState(false);
+  const [formType, setFormType] = useState<AdminEventType | null>(null);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<AdminEvent | "new" | null>(null);
   const [registrationsFor, setRegistrationsFor] = useState<number | null>(null);
@@ -65,16 +71,16 @@ export default function AdminEventsContent({
       (event) =>
         (!q || `${event.title} ${event.location} ${event.description}`.toLowerCase().includes(q)) &&
         (type === "all" || event.type === type) &&
-        (status === "all" || event.status === status) &&
-        (time === "all" || (time === "past" ? isPast(event, now) : !isPast(event, now))),
+        (status === "all" || event.status === status),
     );
-    // Sắp tới: gần nhất trước; đã qua: mới nhất trước.
-    return result.sort((a, b) =>
-      time === "upcoming"
-        ? a.startsAt.localeCompare(b.startsAt)
-        : b.startsAt.localeCompare(a.startsAt),
-    );
-  }, [events, query, type, status, time, now]);
+    // Sự kiện sắp tới trước (gần nhất trước), sau đó sự kiện đã qua (mới nhất trước).
+    return result.sort((a, b) => {
+      const pastA = isPast(a, now);
+      const pastB = isPast(b, now);
+      if (pastA !== pastB) return pastA ? 1 : -1;
+      return pastA ? b.startsAt.localeCompare(a.startsAt) : a.startsAt.localeCompare(b.startsAt);
+    });
+  }, [events, query, type, status, now]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -102,6 +108,7 @@ export default function AdminEventsContent({
       );
       replaceEvent(event);
       setEditing(null);
+      setFormType(null);
       toast.success(isNew ? "Đã tạo sự kiện" : "Đã lưu sự kiện", { timeout: 3000 });
     } catch (error) {
       toast.danger("Chưa lưu được", {
@@ -119,6 +126,7 @@ export default function AdminEventsContent({
       await adminFetch(`/api/admin/events/${event.id}`, { method: "DELETE" });
       setEvents((current) => current.filter((item) => item.id !== event.id));
       setEditing(null);
+      setFormType(null);
       toast.success("Đã xoá sự kiện", { timeout: 3000 });
     } catch (error) {
       toast.danger("Chưa xoá được", {
@@ -145,6 +153,31 @@ export default function AdminEventsContent({
       });
     } finally {
       setBusyIds((current) => current.filter((id) => id !== event.id));
+    }
+  };
+
+  const addType = async (label: string) => {
+    setTypeBusy(true);
+    try {
+      const { type: created } = await adminFetch<{ type: EventTypeOption }>("/api/admin/event-types", {
+        method: "POST",
+        body: { label },
+      });
+      setTypes((current) => [...current, created]);
+      if (addingType === "form") setFormType(created.slug);
+      else {
+        setPage(1);
+        setType(created.slug);
+      }
+      setAddingType(null);
+      toast.success(`Đã thêm phân loại “${created.label}”`, { timeout: 3000 });
+    } catch (error) {
+      toast.danger("Chưa thêm được phân loại", {
+        description: error instanceof Error ? error.message : "Vui lòng thử lại.",
+        timeout: 4000,
+      });
+    } finally {
+      setTypeBusy(false);
     }
   };
 
@@ -187,24 +220,14 @@ export default function AdminEventsContent({
 
       <AdminToolbar query={query} onQueryChange={reset(setQuery)} placeholder="Tìm theo tên, địa điểm…">
         <AdminSelect
-          label="Thời gian"
-          value={time}
-          onChange={reset(setTime)}
-          options={[
-            { value: "upcoming", label: "Sắp diễn ra" },
-            { value: "past", label: "Đã qua" },
-            { value: "all", label: "Mọi thời gian" },
-          ]}
-        />
-        <AdminSelect
           label="Loại"
           value={type}
           onChange={reset(setType)}
           options={[
             { value: "all", label: "Mọi loại" },
-            { value: "regular", label: EVENT_TYPE_LABELS.regular },
-            { value: "outreach", label: EVENT_TYPE_LABELS.outreach },
+            ...types.map((option) => ({ value: option.slug, label: option.label })),
           ]}
+          footerAction={{ label: "Thêm phân loại mới", onSelect: () => setAddingType("filter") }}
         />
         <AdminSelect
           label="Trạng thái"
@@ -268,7 +291,7 @@ export default function AdminEventsContent({
                         {event.endsAt && <span className="block text-[#98a2b3]">→ {formatVnDateTime(event.endsAt)}</span>}
                       </td>
                       <td className="px-4 py-4 text-xs font-bold text-[#344054]">
-                        {EVENT_TYPE_LABELS[event.type]}
+                        {eventTypeLabel(types, event.type)}
                         <span className="block text-[#98a2b3]">{event.category}</span>
                       </td>
                       <td className="px-4 py-4">
@@ -332,11 +355,26 @@ export default function AdminEventsContent({
         <AdminEventForm
           key={editing === "new" ? "new" : editing.id}
           event={editing === "new" ? null : editing}
-          defaultType={type === "outreach" ? "outreach" : "regular"}
+          defaultType={type === "all" ? "regular" : type}
+          types={types}
+          pickedType={formType}
+          onAddType={() => setAddingType("form")}
           busy={busy}
-          onClose={() => setEditing(null)}
+          onClose={() => {
+            setEditing(null);
+            setFormType(null);
+          }}
           onSubmit={save}
           onDelete={editing === "new" ? undefined : () => remove(editing)}
+        />
+      )}
+
+      {addingType && (
+        <AddEventTypeDialog
+          types={types}
+          busy={typeBusy}
+          onSubmit={addType}
+          onClose={() => setAddingType(null)}
         />
       )}
 

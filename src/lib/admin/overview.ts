@@ -216,6 +216,7 @@ const TABLE_LABELS: Record<string, { label: string; href: string | null }> = {
   contact_messages: { label: "lời nhắn liên hệ", href: "/admin/contact" },
   events: { label: "sự kiện", href: "/admin/events" },
   event_registrations: { label: "đăng ký sự kiện", href: "/admin/events" },
+  event_types: { label: "phân loại sự kiện", href: "/admin/events" },
   resources: { label: "tài liệu", href: "/admin/library" },
   news_posts: { label: "bài viết", href: "/admin/news" },
   testimonies: { label: "lời làm chứng", href: "/admin/preachout" },

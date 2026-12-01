@@ -126,12 +126,15 @@ export function AdminSelect<T extends string>({
   options,
   label,
   variant = "toolbar",
+  footerAction,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: ReadonlyArray<{ value: T; label: string }>;
   label: string;
   variant?: "toolbar" | "field";
+  /** Mục hành động cố định ở cuối menu (vd. "+ Thêm phân loại"). */
+  footerAction?: { label: string; onSelect: () => void };
 }) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -187,8 +190,13 @@ export function AdminSelect<T extends string>({
   }, [open]);
 
   useEffect(() => {
-    if (open) menuRef.current?.children[active]?.scrollIntoView({ block: "nearest" });
+    if (open) menuRef.current?.querySelectorAll("[data-option]")[active]?.scrollIntoView({ block: "nearest" });
   }, [open, active]);
+
+  const runFooter = () => {
+    setOpen(false);
+    footerAction?.onSelect();
+  };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (!open) {
@@ -206,13 +214,14 @@ export function AdminSelect<T extends string>({
       setOpen(false);
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((index) => Math.min(options.length - 1, index + 1));
+      setActive((index) => Math.min(options.length - (footerAction ? 0 : 1), index + 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActive((index) => Math.max(0, index - 1));
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       if (options[active]) choose(options[active].value);
+      else if (footerAction && active === options.length) runFooter();
     }
   };
 
@@ -275,6 +284,7 @@ export function AdminSelect<T extends string>({
               return (
                 <div
                   key={option.value}
+                  data-option
                   role="option"
                   aria-selected={isSelected}
                   onMouseEnter={() => setActive(index)}
@@ -294,6 +304,27 @@ export function AdminSelect<T extends string>({
                 </div>
               );
             })}
+            {footerAction && (
+              <>
+                <div className="mx-2 my-1 border-t border-[#eef2f6]" role="separator" />
+                <div
+                  data-option
+                  role="option"
+                  aria-selected={false}
+                  onMouseEnter={() => setActive(options.length)}
+                  onClick={runFooter}
+                  className={[
+                    "flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-[14px] px-3 py-2.5 text-sm font-extrabold text-[#0066cc] transition-colors",
+                    active === options.length ? "bg-[#f0f6ff]" : "",
+                  ].join(" ")}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="h-4 w-4 shrink-0" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  {footerAction.label}
+                </div>
+              </>
+            )}
           </div>,
           document.body,
         )}

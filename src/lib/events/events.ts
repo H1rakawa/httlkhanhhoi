@@ -18,7 +18,7 @@ type EventRow = {
   location: string | null;
   event_time: string;
   end_time: string | null;
-  event_type: "regular" | "outreach";
+  event_type: string;
   category: EventCategory;
   capacity: number | null;
   image_url: string | null;
