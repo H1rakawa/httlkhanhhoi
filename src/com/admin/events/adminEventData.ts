@@ -5,11 +5,13 @@ import {
   type EventCategory,
   type EventStatus,
 } from "@/lib/events/types";
+import type { EventTypeColor } from "@/lib/events/typeColors";
+import type { Ministry } from "@/lib/ministries";
 
 /** Slug của phân loại (bảng event_types). "regular" và "outreach" là loại hệ thống. */
 export type AdminEventType = string;
 
-export type EventTypeOption = { slug: string; label: string; isSystem: boolean };
+export type EventTypeOption = { slug: string; label: string; isSystem: boolean; color: EventTypeColor };
 
 export type AdminEvent = {
   id: number;
@@ -20,7 +22,8 @@ export type AdminEvent = {
   endsAt: string | null;
   type: AdminEventType;
   category: EventCategory;
-  capacity: number | null;
+  /** Ban ngành phụ trách (có thể trống). */
+  ministry: Ministry | null;
   imageUrl: string | null;
   mediaAssetId: string | null;
   /** Ban mục vụ đã huỷ sự kiện (giá trị duy nhất được lưu về trạng thái). */
@@ -58,8 +61,8 @@ export const EVENT_TYPE_LABELS: Record<string, string> = {
 
 /** Phân loại mặc định, dùng khi chưa tải được bảng event_types. */
 export const DEFAULT_EVENT_TYPES: EventTypeOption[] = [
-  { slug: "regular", label: "Sinh hoạt", isSystem: true },
-  { slug: "outreach", label: "Truyền giảng", isSystem: true },
+  { slug: "regular", label: "Sinh hoạt", isSystem: true, color: "blue" },
+  { slug: "outreach", label: "Truyền giảng", isSystem: true, color: "orange" },
 ];
 
 export function eventTypeLabel(types: EventTypeOption[], slug: string) {

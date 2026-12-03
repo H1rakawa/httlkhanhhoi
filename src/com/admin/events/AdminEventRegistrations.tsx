@@ -135,7 +135,7 @@ export default function AdminEventRegistrations({
     >
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: "Số người", value: `${summary.people}${event.capacity ? ` / ${event.capacity}` : ""}` },
+          { label: "Số người", value: summary.people },
           { label: "Lượt đăng ký", value: summary.count },
           { label: "Đã tham dự", value: summary.attended },
         ].map((stat) => (

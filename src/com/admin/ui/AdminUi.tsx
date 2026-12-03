@@ -57,6 +57,7 @@ export function AdminError({ children }: { children: React.ReactNode }) {
 
 const statTone = {
   blue: "text-[#0c1322]",
+  navy: "text-[#0a4a9e]",
   gold: "text-[#8a6110]",
   green: "text-[#1b8f45]",
   slate: "text-[#667085]",

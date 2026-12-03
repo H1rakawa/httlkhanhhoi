@@ -1,6 +1,6 @@
 import { ClockIcon, PinIcon } from "@/com/shared/Icons";
 import EventCover from "@/com/events/EventCover";
-import { capacityLabel } from "@/com/preachout/EvangelismEventsList";
+import { registeredLabel } from "@/com/preachout/EvangelismEventsList";
 import RegisterAction from "@/com/preachout/RegisterAction";
 import type { ChurchEvent } from "@/lib/events/types";
 import {
@@ -70,7 +70,7 @@ export default function EventDetailCard({ event, isRegistered, onRegister }: Eve
         <div className="mt-6 flex flex-col flex-wrap gap-3 sm:flex-row">
           <RegisterAction event={event} isRegistered={isRegistered} onRegister={onRegister} compact />
           <span className="inline-flex h-10 items-center justify-center rounded-[12px] border border-white/80 bg-white/54 px-5 text-sm font-semibold text-[#626a75]">
-            {capacityLabel(event)}
+            {registeredLabel(event)}
           </span>
           {event.status !== "ended" && (
             <a

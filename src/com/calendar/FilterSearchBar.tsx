@@ -3,29 +3,25 @@
 import { AdminSelect } from "@/com/admin/ui/AdminUi";
 import { SearchIcon } from "@/com/admin/pray/AdminPrayerIcons";
 import type { EventTypeOption } from "@/com/admin/events/adminEventData";
+import MonthYearPicker from "@/com/calendar/MonthYearPicker";
+import { MINISTRIES, MINISTRY_LABELS } from "@/lib/ministries";
 
-export const ALL_TYPES = "all";
+export const ALL = "all";
 
-const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
-  value: String(index + 1).padStart(2, "0"),
-  label: `Tháng ${index + 1}`,
-}));
-
-/** Năm hiện tại −3 … +3, luôn gồm cả năm đang chọn. */
-function buildYearOptions(selectedYear: string) {
-  const current = new Date().getFullYear();
-  const years = new Set(Array.from({ length: 7 }, (_, index) => current - 3 + index));
-  years.add(Number(selectedYear));
-  return [...years].sort((a, b) => a - b).map((year) => ({ value: String(year), label: `Năm ${year}` }));
-}
+const MINISTRY_OPTIONS = [
+  { value: ALL, label: "Mọi ban ngành" },
+  ...MINISTRIES.map((value) => ({ value, label: MINISTRY_LABELS[value] })),
+];
 
 type FilterSearchBarProps = {
   eventTypes: EventTypeOption[];
   activeType: string;
+  activeMinistry: string;
   query: string;
   /** "YYYY-MM". */
   month: string;
   onTypeChange: (type: string) => void;
+  onMinistryChange: (ministry: string) => void;
   onQueryChange: (query: string) => void;
   onMonthChange: (month: string) => void;
 };
@@ -33,15 +29,16 @@ type FilterSearchBarProps = {
 export default function FilterSearchBar({
   eventTypes,
   activeType,
+  activeMinistry,
   query,
   month,
   onTypeChange,
+  onMinistryChange,
   onQueryChange,
   onMonthChange,
 }: FilterSearchBarProps) {
-  const [year, monthNumber] = month.split("-");
   const typeOptions = [
-    { value: ALL_TYPES, label: "Mọi hoạt động" },
+    { value: ALL, label: "Mọi hoạt động" },
     ...eventTypes.map((type) => ({ value: type.slug, label: type.label })),
   ];
 
@@ -58,26 +55,15 @@ export default function FilterSearchBar({
           />
         </label>
 
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] lg:flex lg:shrink-0 lg:items-center">
+        <div className="grid gap-3 sm:grid-cols-3 lg:flex lg:shrink-0 lg:items-center">
           <AdminSelect label="Lọc theo loại sự kiện" value={activeType} onChange={onTypeChange} options={typeOptions} />
-          <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:flex">
-            <div className="lg:w-[150px] lg:[&>button]:min-w-0">
-              <AdminSelect
-                label="Chọn tháng"
-                value={monthNumber}
-                onChange={(next) => onMonthChange(`${year}-${next}`)}
-                options={MONTH_OPTIONS}
-              />
-            </div>
-            <div className="lg:w-[150px] lg:[&>button]:min-w-0">
-              <AdminSelect
-                label="Chọn năm"
-                value={year}
-                onChange={(next) => onMonthChange(`${next}-${monthNumber}`)}
-                options={buildYearOptions(year)}
-              />
-            </div>
-          </div>
+          <AdminSelect
+            label="Lọc theo ban ngành phụ trách"
+            value={activeMinistry}
+            onChange={onMinistryChange}
+            options={MINISTRY_OPTIONS}
+          />
+          <MonthYearPicker month={month} onChange={onMonthChange} />
         </div>
       </div>
     </section>

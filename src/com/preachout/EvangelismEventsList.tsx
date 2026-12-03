@@ -10,11 +10,8 @@ import {
   formatEventTimeRange,
 } from "@/lib/events/types";
 
-export function capacityLabel(event: ChurchEvent) {
-  if (event.capacity === null) {
-    return event.registered > 0 ? `${event.registered} người đã đăng ký` : "Không giới hạn số lượng";
-  }
-  return `${event.registered}/${event.capacity} người đã đăng ký`;
+export function registeredLabel(event: ChurchEvent) {
+  return event.registered > 0 ? `${event.registered} người đã đăng ký` : "Chưa có người đăng ký";
 }
 
 type EvangelismEventsListProps = {
@@ -99,7 +96,7 @@ export default function EvangelismEventsList({
                     </p>
                   </div>
                   <p className="mt-4 rounded-[12px] bg-white/52 px-3 py-2 text-xs font-semibold text-[#626a75]">
-                    {capacityLabel(event)}
+                    {registeredLabel(event)}
                   </p>
                   <div className="mt-6 grid gap-2">
                     <RegisterAction

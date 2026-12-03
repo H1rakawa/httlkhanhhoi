@@ -1,3 +1,4 @@
+import { isMinistry } from "@/lib/ministries";
 import { isStaffRole } from "@/lib/roles";
 import {
   getAccessToken,
@@ -15,7 +16,7 @@ type EventRow = {
   end_time: string | null;
   event_type: string;
   category: EventCategory;
-  capacity: number | null;
+  ministry: string | null;
   image_url: string | null;
   status: "scheduled" | "cancelled";
   schedule: unknown;
@@ -25,7 +26,7 @@ type EventRow = {
 };
 
 const EVENT_SELECT =
-  "id,title,description,location,event_time,end_time,event_type,category,capacity,image_url,status,schedule,registration_open,featured,media_asset:media_asset_id(public_url)";
+  "id,title,description,location,event_time,end_time,event_type,category,ministry,image_url,status,schedule,registration_open,featured,media_asset:media_asset_id(public_url)";
 
 function normalizeSchedule(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -66,7 +67,7 @@ function toChurchEvent(row: EventRow, counts: Map<string, number>): ChurchEvent 
     endsAt: row.end_time,
     type: row.event_type,
     category: row.category,
-    capacity: row.capacity,
+    ministry: isMinistry(row.ministry) ? row.ministry : null,
     registered: counts.get(id) ?? 0,
     imageUrl: row.image_url || row.media_asset?.public_url || null,
     status: eventStatus({ startsAt: row.event_time, endsAt: row.end_time, cancelled: row.status === "cancelled" }),

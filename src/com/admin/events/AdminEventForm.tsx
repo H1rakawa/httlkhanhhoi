@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MINISTRIES, MINISTRY_LABELS, type Ministry } from "@/lib/ministries";
 import {
   AdminDrawer,
   AdminSelect,
@@ -29,13 +30,18 @@ export type EventFormValues = {
   endsAt: string | null;
   type: AdminEventType;
   category: AdminEvent["category"];
-  capacity: number | null;
+  ministry: Ministry | null;
   imageUrl: string | null;
   mediaAssetId: string | null;
   schedule: string[];
   registrationOpen: boolean;
   featured: boolean;
 };
+
+const MINISTRY_OPTIONS: Array<{ value: Ministry | ""; label: string }> = [
+  { value: "", label: "Chưa chọn" },
+  ...MINISTRIES.map((value) => ({ value, label: MINISTRY_LABELS[value] })),
+];
 
 export default function AdminEventForm({
   event,
@@ -71,7 +77,7 @@ export default function AdminEventForm({
     if (pickedType) setType(pickedType);
   }
   const [category, setCategory] = useState(event?.category ?? EVENT_CATEGORIES[0]);
-  const [capacity, setCapacity] = useState(event?.capacity ? String(event.capacity) : "");
+  const [ministry, setMinistry] = useState<Ministry | "">(event?.ministry ?? "");
   const [imageUrl, setImageUrl] = useState(event?.imageUrl ?? "");
   const [mediaAssetId, setMediaAssetId] = useState<string | null>(event?.mediaAssetId ?? null);
   const [schedule, setSchedule] = useState((event?.schedule ?? []).join("\n"));
@@ -99,7 +105,7 @@ export default function AdminEventForm({
       endsAt: fromVnInputValue(endsAt),
       type,
       category,
-      capacity: capacity ? Number(capacity) : null,
+      ministry: ministry || null,
       imageUrl: imageUrl.trim() || null,
       mediaAssetId: imageUrl.trim() ? mediaAssetId : null,
       schedule: schedule.split("\n").map((line) => line.trim()).filter(Boolean),
@@ -158,8 +164,7 @@ export default function AdminEventForm({
             />
           </Field>
           <p className="text-xs font-semibold text-[#8a94a6] sm:col-span-2">
-            Truyền giảng hiển thị ở /preachout, các loại khác ở /calendar. Trạng thái (đang chuẩn bị, sắp
-            diễn ra, đang diễn ra, đã kết thúc) tự cập nhật theo thời gian diễn ra.
+            Truyền giảng hiển thị ở /preachout, các loại khác ở /calendar.
           </p>
         </div>
 
@@ -173,13 +178,13 @@ export default function AdminEventForm({
           <Field label="Địa điểm" required>
             <input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={200} className={inputClassName} />
           </Field>
-          <Field label="Sức chứa" hint="Để trống nếu không giới hạn">
-            <input
-              type="number"
-              min={1}
-              value={capacity}
-              onChange={(e) => setCapacity(e.target.value)}
-              className={inputClassName}
+          <Field label="Ban ngành phụ trách">
+            <AdminSelect
+              variant="field"
+              label="Ban ngành phụ trách"
+              value={ministry}
+              onChange={setMinistry}
+              options={MINISTRY_OPTIONS}
             />
           </Field>
         </div>

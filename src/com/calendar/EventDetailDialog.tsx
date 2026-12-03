@@ -1,3 +1,4 @@
+import { MINISTRY_LABELS } from "@/lib/ministries";
 import { Button } from "@heroui/react";
 import EventCover from "@/com/events/EventCover";
 import type { ChurchEvent } from "@/lib/events/types";
@@ -67,10 +68,14 @@ export default function EventDetailDialog({
           <p>
             <span className="font-semibold">Địa điểm:</span> {event.location}
           </p>
-          {event.capacity !== null && (
+          {event.ministry && (
             <p>
-              <span className="font-semibold">Số lượng:</span> {event.registered}/
-              {event.capacity} người đã đăng ký
+              <span className="font-semibold">Phụ trách:</span> {MINISTRY_LABELS[event.ministry]}
+            </p>
+          )}
+          {event.registered > 0 && (
+            <p>
+              <span className="font-semibold">Đã đăng ký:</span> {event.registered} người
             </p>
           )}
         </div>

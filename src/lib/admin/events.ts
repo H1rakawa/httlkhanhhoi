@@ -1,5 +1,7 @@
 import { supabaseDataRequest } from "@/lib/supabase/auth";
 import { eventStatus } from "@/lib/events/types";
+import { isEventTypeColor } from "@/lib/events/typeColors";
+import { isMinistry } from "@/lib/ministries";
 import { optionalText, optionalUrl, optionalUuid, requiredText } from "@/lib/admin/staff";
 import {
   isEventCategory,
@@ -11,7 +13,7 @@ import {
 } from "@/com/admin/events/adminEventData";
 
 const EVENT_SELECT = [
-  "id,title,description,location,event_time,end_time,event_type,category,capacity",
+  "id,title,description,location,event_time,end_time,event_type,category,ministry",
   "image_url,media_asset_id,status,schedule,registration_open,featured,created_at",
   "media_asset:media_asset_id(public_url)",
   "event_registrations(status,attendees)",
@@ -26,7 +28,7 @@ type EventRow = {
   end_time: string | null;
   event_type: AdminEvent["type"];
   category: AdminEvent["category"];
-  capacity: number | null;
+  ministry: string | null;
   image_url: string | null;
   media_asset_id: string | null;
   status: "scheduled" | "cancelled";
@@ -49,7 +51,7 @@ function mapEvent(row: EventRow): AdminEvent {
     endsAt: row.end_time,
     type: row.event_type,
     category: row.category,
-    capacity: row.capacity,
+    ministry: isMinistry(row.ministry) ? row.ministry : null,
     imageUrl: row.image_url || row.media_asset?.public_url || null,
     mediaAssetId: row.media_asset_id,
     cancelled: row.status === "cancelled",
@@ -98,13 +100,8 @@ export function parseEventInput(body: Record<string, unknown>) {
     throw new Error("Thời gian kết thúc phải sau thời gian bắt đầu.");
   }
 
-  const capacityRaw = body.capacity;
-  let capacity: number | null = null;
-  if (capacityRaw !== null && capacityRaw !== undefined && capacityRaw !== "") {
-    capacity = Number(capacityRaw);
-    if (!Number.isInteger(capacity) || capacity <= 0 || capacity > 100000) {
-      throw new Error("Sức chứa phải là số nguyên dương.");
-    }
+  if (body.ministry != null && body.ministry !== "" && !isMinistry(body.ministry)) {
+    throw new Error("Ban ngành phụ trách không hợp lệ.");
   }
 
   if (typeof body.type !== "string" || !/^[a-z0-9_]{2,40}$/.test(body.type)) {
@@ -128,7 +125,7 @@ export function parseEventInput(body: Record<string, unknown>) {
     end_time: endsAt,
     event_type: body.type,
     category: body.category,
-    capacity,
+    ministry: isMinistry(body.ministry) ? body.ministry : null,
     image_url: optionalUrl(body.imageUrl, "Ảnh sự kiện"),
     media_asset_id: optionalUuid(body.mediaAssetId),
     schedule,
@@ -245,25 +242,32 @@ export async function deleteEventRegistrations(accessToken: string, eventId: str
   return rows.map((row) => row.id);
 }
 
-type EventTypeRow = { slug: string; label: string; is_system: boolean };
+type EventTypeRow = { slug: string; label: string; is_system: boolean; color: string };
 
 const toEventType = (row: EventTypeRow): EventTypeOption => ({
   slug: row.slug,
   label: row.label,
   isSystem: row.is_system,
+  color: isEventTypeColor(row.color) ? row.color : "blue",
 });
 
 /** Phân loại sự kiện: loại hệ thống trước, sau đó theo thứ tự tạo. */
 export async function getEventTypes(accessToken?: string) {
   const rows = await supabaseDataRequest<EventTypeRow[]>(
-    "event_types?select=slug,label,is_system&order=is_system.desc,created_at.asc",
+    "event_types?select=slug,label,is_system,color&order=is_system.desc,created_at.asc",
     accessToken,
   );
   return rows.map(toEventType);
 }
 
-export async function createEventType(accessToken: string, userId: string, rawLabel: unknown) {
+export async function createEventType(
+  accessToken: string,
+  userId: string,
+  rawLabel: unknown,
+  rawColor: unknown,
+) {
   const label = requiredText(rawLabel, 60, "Tên phân loại");
+  if (!isEventTypeColor(rawColor)) throw new Error("Vui lòng chọn màu cho phân loại.");
   const base = eventTypeSlug(label);
   if (base.length < 2) throw new Error("Tên phân loại cần có ít nhất 2 chữ cái hoặc số.");
 
@@ -277,12 +281,12 @@ export async function createEventType(accessToken: string, userId: string, rawLa
   for (let index = 2; taken.has(slug); index += 1) slug = `${base.slice(0, 36)}_${index}`;
 
   const rows = await supabaseDataRequest<EventTypeRow[]>(
-    "event_types?select=slug,label,is_system",
+    "event_types?select=slug,label,is_system,color",
     accessToken,
     {
       method: "POST",
       headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ slug, label, created_by: userId }),
+      body: JSON.stringify({ slug, label, color: rawColor, created_by: userId }),
     },
   );
   return toEventType(rows[0]);

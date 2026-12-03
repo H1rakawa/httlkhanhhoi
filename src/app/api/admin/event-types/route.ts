@@ -16,7 +16,7 @@ export async function GET() {
   }
 }
 
-/** Thêm phân loại sự kiện mới: body { label }. */
+/** Thêm phân loại sự kiện mới: body { label, color }. */
 export async function POST(request: Request) {
   const staff = await requireStaffApi(FORBIDDEN);
   if ("error" in staff) return staff.error;
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (!body) return badRequest("Dữ liệu không hợp lệ.");
 
   try {
-    const type = await createEventType(staff.accessToken, staff.userId, body.label);
+    const type = await createEventType(staff.accessToken, staff.userId, body.label, body.color);
     await logAdminActivity(staff.accessToken, staff.userId, [
       { action: "create", targetTable: "event_types", targetId: type.slug, metadata: { title: type.label } },
     ]);

@@ -1,3 +1,5 @@
+import type { Ministry } from "@/lib/ministries";
+
 export const EVENT_CATEGORIES = [
   "Thờ phượng",
   "Đào tạo",
@@ -24,7 +26,8 @@ export type ChurchEvent = {
   /** "regular", "outreach" hoặc slug phân loại do ban mục vụ thêm. */
   type: string;
   category: EventCategory;
-  capacity: number | null;
+  /** Ban ngành phụ trách (slug trong MINISTRIES), có thể trống. */
+  ministry: Ministry | null;
   registered: number;
   imageUrl: string | null;
   status: EventStatus;
@@ -92,12 +95,7 @@ export function eventStatus(
 export function canRegister(event: ChurchEvent) {
   if (!event.registrationOpen) return false;
   if (event.status === "ended" || event.status === "cancelled") return false;
-  if (event.capacity !== null && event.registered >= event.capacity) return false;
   return true;
-}
-
-export function remainingSeats(event: ChurchEvent) {
-  return event.capacity === null ? null : Math.max(event.capacity - event.registered, 0);
 }
 
 export function formatEventDateTime(

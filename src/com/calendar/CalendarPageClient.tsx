@@ -5,7 +5,7 @@ import CalendarGrid from "@/com/calendar/CalendarGrid";
 import EventCard from "@/com/calendar/EventCard";
 import EventDetailDialog from "@/com/calendar/EventDetailDialog";
 import FeaturedEvent from "@/com/calendar/FeaturedEvent";
-import FilterSearchBar, { ALL_TYPES } from "@/com/calendar/FilterSearchBar";
+import FilterSearchBar, { ALL } from "@/com/calendar/FilterSearchBar";
 import EventRegistrationDialog from "@/com/events/EventRegistrationDialog";
 import { useEventRegistrations } from "@/com/events/useEventRegistrations";
 import type { EventTypeOption } from "@/com/admin/events/adminEventData";
@@ -37,7 +37,8 @@ export default function CalendarPageClient({
   loadError,
 }: CalendarPageClientProps) {
   const [currentTime, setCurrentTime] = useState(() => new Date());
-  const [eventType, setEventType] = useState(ALL_TYPES);
+  const [eventType, setEventType] = useState(ALL);
+  const [ministry, setMinistry] = useState(ALL);
   const [query, setQuery] = useState("");
   const [month, setMonth] = useState(() => eventMonthKey(new Date()));
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -54,9 +55,10 @@ export default function CalendarPageClient({
   const filteredEvents = useMemo(
     () =>
       events
-        .filter((event) => eventType === ALL_TYPES || event.type === eventType)
+        .filter((event) => eventType === ALL || event.type === eventType)
+        .filter((event) => ministry === ALL || event.ministry === ministry)
         .filter((event) => matchesQuery(event, normalizedQuery)),
-    [events, eventType, normalizedQuery],
+    [events, eventType, ministry, normalizedQuery],
   );
 
   const monthEvents = useMemo(
@@ -84,9 +86,11 @@ export default function CalendarPageClient({
       <FilterSearchBar
         eventTypes={eventTypes}
         activeType={eventType}
+        activeMinistry={ministry}
         query={query}
         month={month}
         onTypeChange={setEventType}
+        onMinistryChange={setMinistry}
         onQueryChange={setQuery}
         onMonthChange={setMonth}
       />
@@ -112,7 +116,12 @@ export default function CalendarPageClient({
             <h2 className="mb-5 text-base font-semibold text-[#1d1d1f]">Sắp diễn ra</h2>
             <div className="grid gap-4">
               {upcomingEvents.map((event) => (
-                <EventCard key={event.id} event={event} onSelect={selectEvent} />
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  eventType={eventTypes.find((type) => type.slug === event.type)}
+                  onSelect={selectEvent}
+                />
               ))}
               {upcomingEvents.length === 0 && (
                 <div className="liquid-readable p-6 text-sm text-[#6e6e73]">

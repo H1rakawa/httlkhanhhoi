@@ -351,22 +351,14 @@ async function getProgress(accessToken: string): Promise<AdminProgressItem[]> {
   const [graded, submitted, upcoming] = await Promise.all([
     count("submissions?select=id&status=eq.graded", accessToken),
     count("submissions?select=id&status=eq.submitted", accessToken),
-    list<{ capacity: number | null; event_registrations: Array<{ attendees: number | null; status: string | null }> }>(
-      `events?select=capacity,event_registrations(attendees,status)&event_time=gte.${encodeURIComponent(nowIso)}&status=neq.cancelled&capacity=not.is.null`,
+    list<{ registration_open: boolean }>(
+      `events?select=registration_open&event_time=gte.${encodeURIComponent(nowIso)}&status=neq.cancelled`,
       accessToken,
     ),
   ]);
 
   const handedIn = (graded ?? 0) + (submitted ?? 0);
-  const capacity = upcoming.reduce((sum, event) => sum + (event.capacity ?? 0), 0);
-  const registered = upcoming.reduce(
-    (sum, event) =>
-      sum +
-      event.event_registrations
-        .filter((registration) => registration.status !== "cancelled")
-        .reduce((total, registration) => total + (registration.attendees ?? 1), 0),
-    0,
-  );
+  const open = upcoming.filter((event) => event.registration_open).length;
 
   return [
     {
@@ -375,9 +367,9 @@ async function getProgress(accessToken: string): Promise<AdminProgressItem[]> {
       value: handedIn ? Math.round(((graded ?? 0) / handedIn) * 100) : null,
     },
     {
-      label: "Chỗ đã đăng ký (sự kiện sắp tới)",
-      detail: capacity ? `${registered}/${capacity} chỗ` : "Chưa có sự kiện giới hạn chỗ",
-      value: capacity ? Math.min(100, Math.round((registered / capacity) * 100)) : null,
+      label: "Sự kiện sắp tới đang mở đăng ký",
+      detail: upcoming.length ? `${open}/${upcoming.length} sự kiện` : "Chưa có sự kiện sắp tới",
+      value: upcoming.length ? Math.round((open / upcoming.length) * 100) : null,
     },
   ];
 }

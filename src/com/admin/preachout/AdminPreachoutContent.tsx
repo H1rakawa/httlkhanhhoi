@@ -311,8 +311,7 @@ export default function AdminPreachoutContent({
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <Pill className={eventStatusClassName[event.status]}>{EVENT_STATUS_LABELS[event.status]}</Pill>
                       <span className="text-xs font-extrabold text-[#344054]">
-                        {event.registered}
-                        {event.capacity ? `/${event.capacity}` : ""} người
+                        {event.registered} người
                       </span>
                     </div>
                   </li>

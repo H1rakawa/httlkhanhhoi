@@ -16,7 +16,10 @@ import {
   primaryButtonClassName,
 } from "@/com/admin/ui/AdminUi";
 import { adminFetch, formatVnDateTime } from "@/com/admin/ui/adminClient";
+import { MINISTRY_LABELS } from "@/lib/ministries";
+import type { EventTypeColor } from "@/lib/events/typeColors";
 import AddEventTypeDialog from "./AddEventTypeDialog";
+import EventTypeBadge from "./EventTypeBadge";
 import AdminEventActionMenu, { type EventQuickPatch } from "./AdminEventActionMenu";
 import AdminEventForm, { type EventFormValues } from "./AdminEventForm";
 import AdminEventRegistrations from "./AdminEventRegistrations";
@@ -24,7 +27,6 @@ import {
   EVENT_STATUS_LABELS,
   EVENT_STATUSES,
   eventStatusClassName,
-  eventTypeLabel,
   type AdminEvent,
   type AdminEventType,
   type EventTypeOption,
@@ -156,12 +158,12 @@ export default function AdminEventsContent({
     }
   };
 
-  const addType = async (label: string) => {
+  const addType = async (label: string, color: EventTypeColor) => {
     setTypeBusy(true);
     try {
       const { type: created } = await adminFetch<{ type: EventTypeOption }>("/api/admin/event-types", {
         method: "POST",
-        body: { label },
+        body: { label, color },
       });
       setTypes((current) => [...current, created]);
       if (addingType === "form") setFormType(created.slug);
@@ -199,21 +201,21 @@ export default function AdminEventsContent({
 
       <AdminStatCards
         items={[
-          { label: "Sự kiện sắp tới", value: upcoming.length, tone: "blue" },
+          { label: "Sự kiện sắp tới", value: upcoming.length, tone: "navy" },
           {
             label: "Đang mở đăng ký",
             value: upcoming.filter((event) => event.registrationOpen).length,
-            tone: "green",
+            tone: "navy",
           },
           {
             label: "Người đăng ký (sắp tới)",
             value: upcoming.reduce((sum, event) => sum + event.registered, 0),
-            tone: "gold",
+            tone: "navy",
           },
           {
             label: "Truyền giảng sắp tới",
             value: upcoming.filter((event) => event.type === "outreach").length,
-            tone: "slate",
+            tone: "navy",
           },
         ]}
       />
@@ -291,8 +293,11 @@ export default function AdminEventsContent({
                         {event.endsAt && <span className="block text-[#98a2b3]">→ {formatVnDateTime(event.endsAt)}</span>}
                       </td>
                       <td className="px-4 py-4 text-xs font-bold text-[#344054]">
-                        {eventTypeLabel(types, event.type)}
-                        <span className="block text-[#98a2b3]">{event.category}</span>
+                        <EventTypeBadge types={types} slug={event.type} />
+                        <span className="mt-1.5 block text-[#98a2b3]">
+                          {event.category}
+                          {event.ministry && ` · ${MINISTRY_LABELS[event.ministry]}`}
+                        </span>
                       </td>
                       <td className="px-4 py-4">
                         <button
@@ -300,8 +305,7 @@ export default function AdminEventsContent({
                           onClick={() => setRegistrationsFor(event.id)}
                           className="text-left text-sm font-extrabold text-[#0066cc] hover:underline"
                         >
-                          {event.registered}
-                          {event.capacity ? ` / ${event.capacity}` : ""} người
+                          {event.registered} người
                         </button>
                         <span className="block text-xs font-bold text-[#98a2b3]">
                           {event.registrationOpen && !isClosed(event) ? "Đang mở đăng ký" : "Đóng đăng ký"}

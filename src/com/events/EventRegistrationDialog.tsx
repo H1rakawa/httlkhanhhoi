@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import type { ChurchEvent, EventViewer } from "@/lib/events/types";
-import { formatEventDateTime, remainingSeats } from "@/lib/events/types";
+import { formatEventDateTime } from "@/lib/events/types";
 
 type EventRegistrationDialogProps = {
   event: ChurchEvent | null;
@@ -34,8 +34,7 @@ function RegistrationForm({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
-  const seatsLeft = remainingSeats(event);
-  const maxAttendees = Math.max(Math.min(seatsLeft ?? 20, 20), 1);
+  const maxAttendees = 20;
 
   const submit = async (formEvent: FormEvent<HTMLFormElement>) => {
     formEvent.preventDefault();
@@ -176,9 +175,6 @@ function RegistrationForm({
                   setAttendees(Math.min(Math.max(Number(e.target.value) || 1, 1), maxAttendees))
                 }
               />
-              {seatsLeft !== null && (
-                <span className="text-xs font-normal text-[#178a45]">Còn {seatsLeft} chỗ</span>
-              )}
             </label>
             <label className="grid gap-1.5 text-sm font-medium">
               Ghi chú (không bắt buộc)
