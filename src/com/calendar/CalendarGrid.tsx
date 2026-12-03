@@ -59,10 +59,7 @@ export default function CalendarGrid({
       <div className="mb-8 flex items-center justify-between">
         <div>
           <p className="text-base font-semibold text-[#1d1d1f]">
-            {new Intl.DateTimeFormat("vi-VN", {
-              month: "long",
-              year: "numeric",
-            }).format(new Date(`${month}-01T00:00:00`))}
+            {month.slice(5, 7)}/{month.slice(0, 4)}
           </p>
           <p className="mt-1 text-xs text-[#6e6e73]">
             Hôm nay:{" "}

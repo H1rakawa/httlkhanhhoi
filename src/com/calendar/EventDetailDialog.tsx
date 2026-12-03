@@ -7,7 +7,6 @@ import {
   canRegister,
   formatEventDateTime,
   formatEventTimeRange,
-  googleCalendarUrl,
 } from "@/lib/events/types";
 
 type EventDetailDialogProps = {
@@ -17,13 +16,6 @@ type EventDetailDialogProps = {
   onRegister: (event: ChurchEvent) => void;
 };
 
-function registerLabel(event: ChurchEvent, isRegistered: boolean) {
-  if (isRegistered) return "Đã đăng ký";
-  if (event.status === "ended") return "Đã kết thúc";
-  if (!event.registrationOpen) return "Chưa mở đăng ký";
-  if (!canRegister(event)) return "Đã đủ chỗ";
-  return "Tham gia ngay";
-}
 
 export default function EventDetailDialog({
   event,
@@ -34,24 +26,33 @@ export default function EventDetailDialog({
   if (!event) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 px-5 py-8">
-      <div className="liquid-glass max-h-[92vh] w-full max-w-2xl overflow-auto p-6 text-[#1d1d1f] md:p-8">
-        <EventCover event={event} className="min-h-56 rounded-[12px]" sizes="672px" />
-        <div className="mt-7 flex items-start justify-between gap-6">
-          <div>
-            <p className="text-xs font-bold uppercase text-[#0066cc]">
-              {event.category} · {EVENT_STATUS_LABELS[event.status]}
-            </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-normal">{event.title}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f5f5f7] text-xl"
-            aria-label="Đóng"
-          >
-            ×
-          </button>
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0f172a]/45 px-5 py-8 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={event.title}
+        onClick={(clickEvent) => clickEvent.stopPropagation()}
+        className="relative max-h-[92vh] w-full max-w-2xl overflow-auto rounded-[24px] border border-white bg-white/95 p-6 text-[#1d1d1f] shadow-[0_34px_100px_rgba(15,23,42,0.28)] md:p-8"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#3f4750] shadow-[0_6px_18px_rgba(15,23,42,0.14)] transition hover:bg-white hover:text-[#0066cc]"
+          aria-label="Đóng"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-5 w-5" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <EventCover event={event} className="min-h-56 rounded-[14px]" sizes="672px" />
+        <div className="mt-7">
+          <p className="text-xs font-bold uppercase text-[#0066cc]">
+            {event.category} · {EVENT_STATUS_LABELS[event.status]}
+          </p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-normal">{event.title}</h2>
         </div>
 
         <div className="mt-6 grid gap-3 text-sm text-[#424245]">
@@ -99,25 +100,17 @@ export default function EventDetailDialog({
           </div>
         )}
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Button
-            onPress={() => onRegister(event)}
-            isDisabled={isRegistered || !canRegister(event)}
-            className="h-11 rounded-full bg-[#0066cc] px-7 font-semibold text-white disabled:opacity-50"
-          >
-            {registerLabel(event, isRegistered)}
-          </Button>
-          {event.status !== "ended" && (
-            <a
-              href={googleCalendarUrl(event)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-11 items-center justify-center rounded-full border border-[#d6d6d8] bg-white px-7 text-sm font-semibold text-[#1d1d1f] no-underline"
+        {(isRegistered || canRegister(event)) && (
+          <div className="mt-8 flex">
+            <Button
+              onPress={() => onRegister(event)}
+              isDisabled={isRegistered}
+              className="h-11 rounded-full bg-[#0066cc] px-7 font-semibold text-white disabled:opacity-50"
             >
-              Thêm vào Google Calendar
-            </a>
-          )}
-        </div>
+              {isRegistered ? "Đã đăng ký" : "Tham gia ngay"}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -23,9 +23,20 @@ function Chevron({ direction }: { direction: "left" | "right" | "down" }) {
   );
 }
 
+function cellClass(selected: boolean, current: boolean) {
+  return [
+    "h-11 rounded-[12px] text-sm font-extrabold tabular-nums transition-colors",
+    selected
+      ? "bg-[#0066cc] text-white shadow-[0_8px_18px_rgba(0,102,204,0.24)]"
+      : current
+        ? "bg-[#e8f2ff] text-[#0066cc] hover:bg-[#d9eaff]"
+        : "text-[#344054] hover:bg-[#f3f7fb]",
+  ].join(" ");
+}
+
 /**
  * Một nút "khoảng thời gian" hiển thị tháng/năm đang xem. Bấm mở bảng chọn: đổi năm bằng hai
- * mũi tên, chọn tháng trong lưới 12 ô — tháng và năm chọn riêng nhưng chung một trigger.
+ * mũi tên hoặc bấm vào năm để mở lưới năm, chọn tháng trong lưới 12 ô — chung một trigger.
  */
 export default function MonthYearPicker({
   month,
@@ -41,11 +52,15 @@ export default function MonthYearPicker({
   const [selectedYear, selectedMonth] = month.split("-").map(Number);
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(selectedYear);
+  /** "months": lưới 12 tháng; "years": lưới 12 năm để nhảy nhanh. */
+  const [view, setView] = useState<"months" | "years">("months");
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const now = new Date();
+  const yearStart = viewYear - (((viewYear % 12) + 12) % 12);
 
   const openPanel = () => {
     setViewYear(selectedYear);
+    setView("months");
     setOpen(true);
   };
 
@@ -107,7 +122,7 @@ export default function MonthYearPicker({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         className={[
-          "flex h-12 w-full items-center gap-3 rounded-[14px] bg-white pl-3 pr-3 text-left whitespace-nowrap text-sm font-extrabold text-[#111827] outline-none transition lg:w-[200px] lg:shrink-0",
+          "flex h-12 w-full items-center gap-3 rounded-[14px] bg-white pl-3 pr-3 text-left whitespace-nowrap text-sm font-extrabold text-[#111827] outline-none transition lg:w-[170px] lg:shrink-0",
           "shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_24px_rgba(31,48,70,0.08)]",
           open ? "ring-2 ring-[#0066cc]/25" : "hover:bg-[#f8fbff] focus-visible:ring-2 focus-visible:ring-[#0066cc]/25",
         ].join(" ")}
@@ -117,10 +132,8 @@ export default function MonthYearPicker({
             <path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
           </svg>
         </span>
-        <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <span>Tháng {selectedMonth}</span>
-          <span className="text-[#98a2b3]">/</span>
-          <span>{selectedYear}</span>
+        <span className="min-w-0 flex-1 tabular-nums">
+          {String(selectedMonth).padStart(2, "0")}/{selectedYear}
         </span>
         <span className={["transition-transform duration-200", open ? "rotate-180 text-[#0066cc]" : "text-[#3f4750]"].join(" ")}>
           <Chevron direction="down" />
@@ -140,49 +153,74 @@ export default function MonthYearPicker({
             <div className="flex items-center justify-between px-1 pb-3">
               <button
                 type="button"
-                onClick={() => setViewYear((year) => year - 1)}
-                aria-label="Năm trước"
+                onClick={() => setViewYear((year) => year - (view === "years" ? 12 : 1))}
+                aria-label={view === "years" ? "12 năm trước" : "Năm trước"}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-[#3f4750] transition hover:bg-[#f3f7fb] hover:text-[#0066cc]"
               >
                 <Chevron direction="left" />
               </button>
-              <span className="text-base font-extrabold text-[#111827]" aria-live="polite">
-                Năm {viewYear}
-              </span>
               <button
                 type="button"
-                onClick={() => setViewYear((year) => year + 1)}
-                aria-label="Năm sau"
+                onClick={() => setView((current) => (current === "months" ? "years" : "months"))}
+                aria-label={view === "months" ? `Năm ${viewYear}, bấm để chọn năm` : "Quay lại chọn tháng"}
+                aria-live="polite"
+                className="flex h-9 items-center gap-1.5 rounded-full px-3 text-base font-extrabold tabular-nums text-[#111827] transition hover:bg-[#f3f7fb] hover:text-[#0066cc]"
+              >
+                {view === "months" ? viewYear : `${yearStart} – ${yearStart + 11}`}
+                <span className={["transition-transform duration-200", view === "years" ? "rotate-180" : ""].join(" ")}>
+                  <Chevron direction="down" />
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewYear((year) => year + (view === "years" ? 12 : 1))}
+                aria-label={view === "years" ? "12 năm sau" : "Năm sau"}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-[#3f4750] transition hover:bg-[#f3f7fb] hover:text-[#0066cc]"
               >
                 <Chevron direction="right" />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5">
-              {Array.from({ length: 12 }, (_, index) => index + 1).map((monthNumber) => {
-                const selected = viewYear === selectedYear && monthNumber === selectedMonth;
-                const current = viewYear === now.getFullYear() && monthNumber === now.getMonth() + 1;
-                return (
-                  <button
-                    key={monthNumber}
-                    type="button"
-                    onClick={() => pick(monthNumber)}
-                    aria-pressed={selected}
-                    className={[
-                      "h-11 rounded-[12px] text-sm font-extrabold transition-colors",
-                      selected
-                        ? "bg-[#0066cc] text-white shadow-[0_8px_18px_rgba(0,102,204,0.24)]"
-                        : current
-                          ? "bg-[#e8f2ff] text-[#0066cc] hover:bg-[#d9eaff]"
-                          : "text-[#344054] hover:bg-[#f3f7fb]",
-                    ].join(" ")}
-                  >
-                    Th {monthNumber}
-                  </button>
-                );
-              })}
-            </div>
+            {view === "years" ? (
+              <div className="grid grid-cols-3 gap-1.5">
+                {Array.from({ length: 12 }, (_, index) => yearStart + index).map((year) => {
+                  const selected = year === viewYear;
+                  const current = year === now.getFullYear();
+                  return (
+                    <button
+                      key={year}
+                      type="button"
+                      onClick={() => {
+                        setViewYear(year);
+                        setView("months");
+                      }}
+                      aria-pressed={selected}
+                      className={cellClass(selected, current)}
+                    >
+                      {year}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-1.5">
+                {Array.from({ length: 12 }, (_, index) => index + 1).map((monthNumber) => {
+                  const selected = viewYear === selectedYear && monthNumber === selectedMonth;
+                  const current = viewYear === now.getFullYear() && monthNumber === now.getMonth() + 1;
+                  return (
+                    <button
+                      key={monthNumber}
+                      type="button"
+                      onClick={() => pick(monthNumber)}
+                      aria-pressed={selected}
+                      className={cellClass(selected, current)}
+                    >
+                      Th {monthNumber}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="mt-3 flex justify-end border-t border-[#eef2f6] pt-3">
               <button

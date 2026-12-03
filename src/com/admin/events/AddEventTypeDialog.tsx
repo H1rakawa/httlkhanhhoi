@@ -47,7 +47,7 @@ export default function AddEventTypeDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100001] flex items-center justify-center bg-[#0f172a]/30 px-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[100001] flex items-center justify-center bg-[#0f172a]/30 px-4 backdrop-blur-[2px] animate-[fadeInBackdrop_360ms_ease-out_both]"
       onClick={() => !busy && onClose()}
     >
       <form
@@ -56,7 +56,7 @@ export default function AddEventTypeDialog({
         aria-labelledby="add-event-type-title"
         onSubmit={submit}
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-[24px] border border-white/80 bg-white p-6 shadow-[0_34px_100px_rgba(15,23,42,0.28)]"
+        className="animate-[popIn_460ms_cubic-bezier(0.22,1,0.36,1)_both] w-full max-w-md rounded-[24px] border border-white/80 bg-white p-6 shadow-[0_34px_100px_rgba(15,23,42,0.28)]"
       >
         <h2 id="add-event-type-title" className="text-lg font-extrabold text-[#0f172a]">
           Thêm phân loại sự kiện

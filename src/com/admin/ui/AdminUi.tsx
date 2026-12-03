@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SearchIcon } from "@/com/admin/pray/AdminPrayerIcons";
 import { uploadAdminFile, type UploadedAsset } from "./adminClient";
@@ -370,8 +370,22 @@ export function AdminDrawer({
   footer?: React.ReactNode;
   wide?: boolean;
 }) {
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+  // Chạy hiệu ứng trượt ra rồi mới gỡ drawer; bỏ qua hiệu ứng khi người dùng giảm chuyển động.
+  const requestClose = useCallback(() => {
+    if (closeTimer.current !== null) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onClose();
+    setClosing(true);
+    closeTimer.current = window.setTimeout(onClose, 300);
+  }, [onClose]);
+
+  useEffect(() => () => {
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+  }, []);
+
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && !event.defaultPrevented && onClose();
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && !event.defaultPrevented && requestClose();
     window.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -379,19 +393,30 @@ export function AdminDrawer({
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
     };
-  }, [onClose]);
+  }, [requestClose]);
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100000] flex justify-end bg-[#0f172a]/30 backdrop-blur-[2px]"
-      onClick={onClose}
+      className={[
+        "fixed inset-0 z-[100000] flex justify-end bg-[#0f172a]/30 backdrop-blur-[2px]",
+        closing
+          ? "animate-[fadeOutBackdrop_320ms_ease-in_forwards]"
+          : "animate-[fadeInBackdrop_420ms_ease-out_both]",
+      ].join(" ")}
+      onClick={requestClose}
     >
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
-        className={`flex h-full w-full flex-col bg-[#f7f9fc] shadow-[0_0_80px_rgba(15,23,42,0.25)] ${wide ? "max-w-3xl" : "max-w-xl"}`}
+        className={[
+          "flex h-full w-full flex-col bg-[#f7f9fc] shadow-[0_0_80px_rgba(15,23,42,0.25)] will-change-transform",
+          wide ? "max-w-3xl" : "max-w-xl",
+          closing
+            ? "animate-[slideOutRight_320ms_cubic-bezier(0.4,0,1,1)_forwards]"
+            : "animate-[slideInRight_560ms_cubic-bezier(0.22,1,0.36,1)_both]",
+        ].join(" ")}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#e4e9f1] px-6 py-5">
           <div className="min-w-0">
@@ -400,7 +425,7 @@ export function AdminDrawer({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#667085] hover:bg-white"
             aria-label="Đóng"
           >
@@ -645,7 +670,7 @@ export function AdminConfirmDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100001] flex items-center justify-center bg-[#0f172a]/30 px-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[100001] flex items-center justify-center bg-[#0f172a]/30 px-4 backdrop-blur-[2px] animate-[fadeInBackdrop_360ms_ease-out_both]"
       onClick={() => !busy && onClose()}
     >
       <div
@@ -653,7 +678,7 @@ export function AdminConfirmDialog({
         aria-modal="true"
         aria-labelledby="admin-confirm-title"
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-[24px] border border-white/80 bg-white p-6 shadow-[0_34px_100px_rgba(15,23,42,0.28)]"
+        className="animate-[popIn_460ms_cubic-bezier(0.22,1,0.36,1)_both] w-full max-w-md rounded-[24px] border border-white/80 bg-white p-6 shadow-[0_34px_100px_rgba(15,23,42,0.28)]"
       >
         <h2 id="admin-confirm-title" className="text-lg font-extrabold text-[#0f172a]">
           {title}
