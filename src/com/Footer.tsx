@@ -4,11 +4,11 @@ import Image from "next/image";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { FacebookIcon, YoutubeIcon } from "@/com/shared/Icons";
-import { navItems } from "@/com/shared/data";
+import { navLinks } from "@/com/shared/data";
 import { SOCIAL_LINKS } from "@/lib/site";
 
 // Cùng thứ tự với menu trên Header.
-const quickLinks = navItems;
+const quickLinks = navLinks;
 
 const socialLinks = [
   { label: "Facebook", href: SOCIAL_LINKS.facebook, Icon: FacebookIcon },

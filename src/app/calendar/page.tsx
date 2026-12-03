@@ -4,6 +4,8 @@ import Footer from "@/com/Footer";
 import Header from "@/com/Header";
 import CalendarBackdrop from "@/com/calendar/CalendarBackdrop";
 import CalendarPageClient from "@/com/calendar/CalendarPageClient";
+import { DEFAULT_EVENT_TYPES } from "@/com/admin/events/adminEventData";
+import { getEventTypes } from "@/lib/admin/events";
 import { getEvents, getEventViewer } from "@/lib/events/events";
 import type { ChurchEvent } from "@/lib/events/types";
 
@@ -14,15 +16,18 @@ export const metadata: Metadata = {
 };
 
 export default async function CalendarPage() {
-  const [eventsResult, { viewer, registeredEventIds }] = await Promise.all([
-    getEvents()
+  const [eventsResult, { viewer, registeredEventIds }, eventTypes] = await Promise.all([
+    getEvents({ excludeType: "outreach" })
       .then((events) => ({ events, error: null }))
       .catch((error: unknown) => ({
         events: [] as ChurchEvent[],
         error: error instanceof Error ? error.message : "Không thể tải lịch sinh hoạt.",
       })),
     getEventViewer(),
+    getEventTypes().catch(() => DEFAULT_EVENT_TYPES),
   ]);
+  // Truyền giảng có trang riêng (/preachout) nên không có trên lịch lẫn bộ lọc.
+  const filterTypes = eventTypes.filter((type) => type.slug !== "outreach");
 
   return (
     <main className="relative min-h-screen overflow-clip bg-transparent text-[#1d1d1f]">
@@ -55,6 +60,7 @@ export default async function CalendarPage() {
       <div className="relative z-10">
         <CalendarPageClient
           events={eventsResult.events}
+          eventTypes={filterTypes}
           viewer={viewer}
           registeredEventIds={registeredEventIds}
           loadError={eventsResult.error}

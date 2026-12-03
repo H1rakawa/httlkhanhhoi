@@ -2,51 +2,49 @@
 
 import { AdminSelect } from "@/com/admin/ui/AdminUi";
 import { SearchIcon } from "@/com/admin/pray/AdminPrayerIcons";
-import { eventCategories } from "@/com/calendar/calendarData";
+import type { EventTypeOption } from "@/com/admin/events/adminEventData";
 
-function monthKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-}
+export const ALL_TYPES = "all";
 
-function shiftMonth(month: string, delta: number) {
-  const [year, monthNumber] = month.split("-").map(Number);
-  return monthKey(new Date(year, monthNumber - 1 + delta, 1));
-}
-
-function buildMonthOptions(activeMonth: string) {
-  return Array.from({ length: 25 }, (_, index) => {
-    const value = shiftMonth(activeMonth, index - 12);
-    const [year, monthNumber] = value.split("-").map(Number);
-    return { value, label: `Tháng ${monthNumber}, ${year}` };
-  });
-}
-
-const categoryOptions = eventCategories.map((category) => ({
-  value: category,
-  label: category === "Tất cả" ? "Mọi hoạt động" : category,
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
+  value: String(index + 1).padStart(2, "0"),
+  label: `Tháng ${index + 1}`,
 }));
 
+/** Năm hiện tại −3 … +3, luôn gồm cả năm đang chọn. */
+function buildYearOptions(selectedYear: string) {
+  const current = new Date().getFullYear();
+  const years = new Set(Array.from({ length: 7 }, (_, index) => current - 3 + index));
+  years.add(Number(selectedYear));
+  return [...years].sort((a, b) => a - b).map((year) => ({ value: String(year), label: `Năm ${year}` }));
+}
+
 type FilterSearchBarProps = {
-  activeCategory: string;
+  eventTypes: EventTypeOption[];
+  activeType: string;
   query: string;
+  /** "YYYY-MM". */
   month: string;
-  viewMode: "calendar" | "list";
-  onCategoryChange: (category: string) => void;
+  onTypeChange: (type: string) => void;
   onQueryChange: (query: string) => void;
   onMonthChange: (month: string) => void;
-  onViewModeChange: (mode: "calendar" | "list") => void;
 };
 
 export default function FilterSearchBar({
-  activeCategory,
+  eventTypes,
+  activeType,
   query,
   month,
-  viewMode,
-  onCategoryChange,
+  onTypeChange,
   onQueryChange,
   onMonthChange,
-  onViewModeChange,
 }: FilterSearchBarProps) {
+  const [year, monthNumber] = month.split("-");
+  const typeOptions = [
+    { value: ALL_TYPES, label: "Mọi hoạt động" },
+    ...eventTypes.map((type) => ({ value: type.slug, label: type.label })),
+  ];
+
   return (
     <section className="mx-auto mt-8 w-[calc(100%_-_2rem)] max-w-7xl md:mt-10">
       <div className="liquid-glass flex flex-col gap-3 rounded-[24px] p-3 lg:flex-row lg:items-center">
@@ -60,38 +58,25 @@ export default function FilterSearchBar({
           />
         </label>
 
-        <div className="grid gap-3 sm:grid-cols-3 lg:flex lg:shrink-0 lg:items-center">
-          <AdminSelect
-            label="Lọc theo hoạt động"
-            value={activeCategory}
-            onChange={onCategoryChange}
-            options={categoryOptions}
-          />
-
-          <AdminSelect
-            label="Chọn tháng"
-            value={month}
-            onChange={onMonthChange}
-            options={buildMonthOptions(month)}
-          />
-
-          <div className="grid h-12 grid-cols-2 rounded-[14px] bg-white/54 p-1 shadow-inner lg:w-44 lg:shrink-0">
-            {(["calendar", "list"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => onViewModeChange(mode)}
-                aria-pressed={viewMode === mode}
-                className={[
-                  "whitespace-nowrap rounded-[10px] text-sm font-extrabold transition",
-                  viewMode === mode
-                    ? "bg-white text-[#0066cc] shadow-[0_6px_16px_rgba(31,48,70,0.10)]"
-                    : "text-[#6e6e73] hover:text-[#111827]",
-                ].join(" ")}
-              >
-                {mode === "calendar" ? "Lịch" : "Danh sách"}
-              </button>
-            ))}
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] lg:flex lg:shrink-0 lg:items-center">
+          <AdminSelect label="Lọc theo loại sự kiện" value={activeType} onChange={onTypeChange} options={typeOptions} />
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:flex">
+            <div className="lg:w-[150px] lg:[&>button]:min-w-0">
+              <AdminSelect
+                label="Chọn tháng"
+                value={monthNumber}
+                onChange={(next) => onMonthChange(`${year}-${next}`)}
+                options={MONTH_OPTIONS}
+              />
+            </div>
+            <div className="lg:w-[150px] lg:[&>button]:min-w-0">
+              <AdminSelect
+                label="Chọn năm"
+                value={year}
+                onChange={(next) => onMonthChange(`${next}-${monthNumber}`)}
+                options={buildYearOptions(year)}
+              />
+            </div>
           </div>
         </div>
       </div>

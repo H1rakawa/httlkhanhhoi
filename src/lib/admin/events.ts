@@ -254,7 +254,7 @@ const toEventType = (row: EventTypeRow): EventTypeOption => ({
 });
 
 /** Phân loại sự kiện: loại hệ thống trước, sau đó theo thứ tự tạo. */
-export async function getEventTypes(accessToken: string) {
+export async function getEventTypes(accessToken?: string) {
   const rows = await supabaseDataRequest<EventTypeRow[]>(
     "event_types?select=slug,label,is_system&order=is_system.desc,created_at.asc",
     accessToken,

@@ -11,16 +11,16 @@ const categoryStyles: Record<EventCategory, string> = {
 
 type EventCardProps = {
   event: ChurchEvent;
-  compact?: boolean;
   onSelect: (event: ChurchEvent) => void;
 };
 
-export default function EventCard({ event, compact = false, onSelect }: EventCardProps) {
+/** Thẻ sự kiện gọn ở cột "Sắp diễn ra" của trang lịch. */
+export default function EventCard({ event, onSelect }: EventCardProps) {
   const remaining = remainingSeats(event);
 
   return (
-    <article className={["liquid-readable", compact ? "p-3" : "p-5"].join(" ")}>
-      <div className={compact ? "grid grid-cols-[86px_1fr] gap-4" : "grid gap-4"}>
+    <article className="liquid-readable p-3">
+      <div className="grid grid-cols-[86px_1fr] gap-4">
         <button
           type="button"
           onClick={() => onSelect(event)}

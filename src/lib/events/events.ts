@@ -76,9 +76,10 @@ function toChurchEvent(row: EventRow, counts: Map<string, number>): ChurchEvent 
   };
 }
 
-export async function getEvents({ type }: { type?: "regular" | "outreach" } = {}) {
+export async function getEvents({ type, excludeType }: { type?: string; excludeType?: string } = {}) {
   const filters = ["status=neq.cancelled"];
   if (type) filters.push(`event_type=eq.${type}`);
+  if (excludeType) filters.push(`event_type=neq.${excludeType}`);
 
   const [rows, counts] = await Promise.all([
     supabaseDataRequest<EventRow[]>(

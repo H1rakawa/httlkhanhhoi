@@ -434,7 +434,7 @@ export function Field({
   className?: string;
 }) {
   return (
-    <label className={`grid gap-1.5 ${className}`}>
+    <label className={`grid content-start gap-1.5 ${className}`}>
       <span className="text-xs font-extrabold uppercase tracking-wide text-[#667085]">
         {label}
         {required && <span className="text-[#d92d20]"> *</span>}

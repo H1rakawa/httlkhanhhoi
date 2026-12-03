@@ -74,29 +74,33 @@ export default function CalendarGrid({
             }).format(today)}
           </p>
         </div>
-        <div className="flex items-center gap-2 text-[#1d1d1f]">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => changeMonth(-1)}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[#3f4750] transition hover:bg-[#f5f5f7] hover:text-[#0066cc]"
+            aria-label="Tháng trước"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <path d="m15 6-6 6 6 6" />
+            </svg>
+          </button>
           <button
             type="button"
             onClick={goToToday}
-            className="h-8 rounded-full bg-[#f5f5f7] px-4 text-xs font-semibold text-[#0066cc] hover:bg-[#e8f2ff]"
+            className="h-8 shrink-0 whitespace-nowrap rounded-full bg-[#f5f5f7] px-4 text-xs font-semibold text-[#0066cc] transition hover:bg-[#e8f2ff]"
           >
             Hôm nay
           </button>
           <button
             type="button"
-            onClick={() => changeMonth(-1)}
-            className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[#f5f5f7]"
-            aria-label="Tháng trước"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
             onClick={() => changeMonth(1)}
-            className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[#f5f5f7]"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[#3f4750] transition hover:bg-[#f5f5f7] hover:text-[#0066cc]"
             aria-label="Tháng sau"
           >
-            ›
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
           </button>
         </div>
       </div>

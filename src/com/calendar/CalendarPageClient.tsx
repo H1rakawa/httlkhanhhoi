@@ -5,9 +5,10 @@ import CalendarGrid from "@/com/calendar/CalendarGrid";
 import EventCard from "@/com/calendar/EventCard";
 import EventDetailDialog from "@/com/calendar/EventDetailDialog";
 import FeaturedEvent from "@/com/calendar/FeaturedEvent";
-import FilterSearchBar from "@/com/calendar/FilterSearchBar";
+import FilterSearchBar, { ALL_TYPES } from "@/com/calendar/FilterSearchBar";
 import EventRegistrationDialog from "@/com/events/EventRegistrationDialog";
 import { useEventRegistrations } from "@/com/events/useEventRegistrations";
+import type { EventTypeOption } from "@/com/admin/events/adminEventData";
 import type { ChurchEvent, EventViewer } from "@/lib/events/types";
 import { eventMonthKey } from "@/lib/events/types";
 
@@ -21,6 +22,8 @@ function matchesQuery(event: ChurchEvent, query: string) {
 
 type CalendarPageClientProps = {
   events: ChurchEvent[];
+  /** Loại sự kiện hiển thị trong bộ lọc (đã bỏ Truyền giảng). */
+  eventTypes: EventTypeOption[];
   viewer: EventViewer;
   registeredEventIds: string[];
   loadError?: string | null;
@@ -28,15 +31,15 @@ type CalendarPageClientProps = {
 
 export default function CalendarPageClient({
   events: initialEvents,
+  eventTypes,
   viewer,
   registeredEventIds,
   loadError,
 }: CalendarPageClientProps) {
   const [currentTime, setCurrentTime] = useState(() => new Date());
-  const [category, setCategory] = useState("Tất cả");
+  const [eventType, setEventType] = useState(ALL_TYPES);
   const [query, setQuery] = useState("");
   const [month, setMonth] = useState(() => eventMonthKey(new Date()));
-  const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const registrations = useEventRegistrations(initialEvents, registeredEventIds);
   const { events } = registrations;
@@ -48,25 +51,25 @@ export default function CalendarPageClient({
   }, []);
 
   const normalizedQuery = query.trim().toLowerCase();
-  const categoryEvents = useMemo(
+  const filteredEvents = useMemo(
     () =>
       events
-        .filter((event) => category === "Tất cả" || event.category === category)
+        .filter((event) => eventType === ALL_TYPES || event.type === eventType)
         .filter((event) => matchesQuery(event, normalizedQuery)),
-    [events, category, normalizedQuery],
+    [events, eventType, normalizedQuery],
   );
 
   const monthEvents = useMemo(
-    () => categoryEvents.filter((event) => eventMonthKey(event.startsAt) === month),
-    [categoryEvents, month],
+    () => filteredEvents.filter((event) => eventMonthKey(event.startsAt) === month),
+    [filteredEvents, month],
   );
 
   const upcomingEvents = useMemo(
     () =>
-      categoryEvents
+      filteredEvents
         .filter((event) => event.status !== "ended")
         .slice(0, 3),
-    [categoryEvents],
+    [filteredEvents],
   );
 
   const featuredEvent = useMemo(() => {
@@ -79,14 +82,13 @@ export default function CalendarPageClient({
   return (
     <>
       <FilterSearchBar
-        activeCategory={category}
+        eventTypes={eventTypes}
+        activeType={eventType}
         query={query}
         month={month}
-        viewMode={viewMode}
-        onCategoryChange={setCategory}
+        onTypeChange={setEventType}
         onQueryChange={setQuery}
         onMonthChange={setMonth}
-        onViewModeChange={setViewMode}
       />
 
       {loadError && (
@@ -97,33 +99,20 @@ export default function CalendarPageClient({
 
       <section className="py-16 md:py-24">
         <div className="liquid-glass mx-auto grid w-[calc(100%_-_2rem)] max-w-7xl gap-8 p-5 lg:grid-cols-[1.25fr_0.85fr] md:p-8">
-          {viewMode === "calendar" ? (
-            <CalendarGrid
-              month={month}
-              events={monthEvents}
-              today={currentTime}
-              selectedEventId={selectedEvent?.id}
-              onSelect={selectEvent}
-              onMonthChange={setMonth}
-            />
-          ) : (
-            <div className="grid content-start gap-4">
-              {monthEvents.map((event) => (
-                <EventCard key={event.id} event={event} onSelect={selectEvent} />
-              ))}
-              {monthEvents.length === 0 && (
-                <div className="liquid-readable p-6 text-sm text-[#6e6e73]">
-                  Tháng này chưa có sự kiện nào phù hợp.
-                </div>
-              )}
-            </div>
-          )}
+          <CalendarGrid
+            month={month}
+            events={monthEvents}
+            today={currentTime}
+            selectedEventId={selectedEvent?.id}
+            onSelect={selectEvent}
+            onMonthChange={setMonth}
+          />
 
           <aside>
             <h2 className="mb-5 text-base font-semibold text-[#1d1d1f]">Sắp diễn ra</h2>
             <div className="grid gap-4">
               {upcomingEvents.map((event) => (
-                <EventCard key={event.id} event={event} compact onSelect={selectEvent} />
+                <EventCard key={event.id} event={event} onSelect={selectEvent} />
               ))}
               {upcomingEvents.length === 0 && (
                 <div className="liquid-readable p-6 text-sm text-[#6e6e73]">

@@ -4,12 +4,130 @@ import Image from "next/image";
 import NextLink from "next/link";
 import { useEffect, useRef, useState } from "react";
 import HeaderAccountMenu from "@/com/auth/HeaderAccountMenu";
-import { navItems } from "@/com/shared/data";
+import { navItems, type NavItem } from "@/com/shared/data";
 
 export type HeaderNotice = {
   title: string;
   href: string;
 };
+
+function isItemActive(item: NavItem, activePath: string) {
+  if (activePath === "/") return false;
+  const hrefs = item.children?.map((child) => child.href) ?? [item.href];
+  return hrefs.some((href) => href.split("#")[0] === activePath);
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={["h-3.5 w-3.5 transition-transform duration-200", open ? "rotate-180" : ""].join(" ")}
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+/** Mục navbar có menu con: mở khi rê chuột hoặc bấm, menu trắng neo dưới mục. */
+function NavDropdown({ item, activePath }: { item: NavItem; activePath: string }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const closeTimer = useRef<number | null>(null);
+  const active = isItemActive(item, activePath);
+
+  const cancelClose = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  };
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => setOpen(false), 150);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  useEffect(() => cancelClose, []);
+
+  return (
+    <div
+      ref={rootRef}
+      className="relative"
+      onMouseEnter={() => {
+        cancelClose();
+        setOpen(true);
+      }}
+      onMouseLeave={scheduleClose}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={[
+          "flex items-center gap-1 border-b pb-1 text-sm font-medium transition-colors",
+          active || open ? "text-white" : "text-white/72 hover:text-white",
+          active ? "border-white" : "border-transparent",
+        ].join(" ")}
+      >
+        {item.label}
+        <Chevron open={open} />
+      </button>
+
+      {open && (
+        <div className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-3">
+          <div
+            role="menu"
+            aria-label={item.label}
+            className="grid min-w-[200px] gap-0.5 rounded-[18px] border border-[#e8edf5] bg-white p-1.5 shadow-[0_22px_60px_rgba(15,23,42,0.28)]"
+          >
+            {item.children?.map((child) => {
+              const current = child.href === activePath;
+              return (
+                <NextLink
+                  key={child.href}
+                  href={child.href}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className={[
+                    "flex items-center justify-between gap-4 rounded-[12px] px-3 py-2.5 text-sm font-semibold no-underline transition-colors",
+                    current ? "bg-[#e8f2ff] text-[#0066cc]" : "text-[#111827] hover:bg-[#f3f7fb]",
+                  ].join(" ")}
+                >
+                  {child.label}
+                  {current && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6" />
+                    </svg>
+                  )}
+                </NextLink>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 type HeaderProps = {
   activePath?: string;
@@ -100,8 +218,10 @@ export default function Header({
 
         <div className="hidden items-center gap-6 lg:flex xl:gap-8">
           {navItems.map((item) => {
-            const isActive =
-              activePath !== "/" && item.href.split("#")[0] === activePath;
+            if (item.children) {
+              return <NavDropdown key={item.label} item={item} activePath={activePath} />;
+            }
+            const isActive = isItemActive(item, activePath);
 
             return (
               <NextLink
@@ -167,13 +287,34 @@ export default function Header({
       <div
         className={[
           "overflow-hidden border-t border-white/10 bg-black/95 backdrop-blur-xl transition-[max-height,opacity] duration-300 ease-out lg:hidden",
-          isMobileMenuOpen ? "max-h-140 opacity-100" : "max-h-0 opacity-0",
+          isMobileMenuOpen ? "max-h-160 opacity-100" : "max-h-0 opacity-0",
         ].join(" ")}
       >
         <div className="flex flex-col gap-1 px-5 py-4">
           {navItems.map((item) => {
-            const isActive =
-              activePath !== "/" && item.href.split("#")[0] === activePath;
+            if (item.children) {
+              return (
+                <div key={item.label} className="border-b border-white/5 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/45">{item.label}</p>
+                  <div className="mt-1 grid">
+                    {item.children.map((child) => (
+                      <NextLink
+                        key={child.href}
+                        href={child.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={[
+                          "block py-2 pl-3 text-base font-medium no-underline transition-colors",
+                          child.href === activePath ? "text-white" : "text-white/72 hover:text-white",
+                        ].join(" ")}
+                      >
+                        {child.label}
+                      </NextLink>
+                    ))}
+                  </div>
+                </div>
+              );
+            }
+            const isActive = isItemActive(item, activePath);
 
             return (
               <NextLink

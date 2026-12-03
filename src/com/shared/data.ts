@@ -1,11 +1,23 @@
-export const navItems = [
+export type NavLink = { href: string; label: string };
+export type NavItem = NavLink & { children?: NavLink[] };
+
+export const navItems: NavItem[] = [
   { href: "/about", label: "Về chúng tôi" },
-  { href: "/calendar", label: "Lịch sinh hoạt" },
+  {
+    href: "/calendar",
+    label: "Lịch sinh hoạt",
+    children: [
+      { href: "/calendar", label: "Sự kiện" },
+      { href: "/preachout", label: "Truyền giảng" },
+    ],
+  },
   { href: "/news", label: "Tin tức" },
-  { href: "/preachout", label: "Truyền giảng" },
   { href: "/library", label: "Thư viện" },
   { href: "/contact", label: "Liên hệ" },
 ];
+
+/** Danh sách link phẳng (mục có menu con được thay bằng các mục con), dùng ở footer. */
+export const navLinks: NavLink[] = navItems.flatMap((item) => item.children ?? [item]);
 
 export const values = [
   {
