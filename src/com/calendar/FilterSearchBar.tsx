@@ -1,23 +1,30 @@
+"use client";
+
+import { AdminSelect } from "@/com/admin/ui/AdminUi";
+import { SearchIcon } from "@/com/admin/pray/AdminPrayerIcons";
 import { eventCategories } from "@/com/calendar/calendarData";
 
+function monthKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function shiftMonth(month: string, delta: number) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return monthKey(new Date(year, monthNumber - 1 + delta, 1));
+}
+
 function buildMonthOptions(activeMonth: string) {
-  const [activeYear, activeMonthNumber] = activeMonth.split("-").map(Number);
-  const center = new Date(activeYear, activeMonthNumber - 1, 1);
-
   return Array.from({ length: 25 }, (_, index) => {
-    const date = new Date(center.getFullYear(), center.getMonth() + index - 12, 1);
-    const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const label = new Intl.DateTimeFormat("vi-VN", {
-      month: "long",
-      year: "numeric",
-    }).format(date);
-
-    return {
-      value,
-      label: label.charAt(0).toUpperCase() + label.slice(1),
-    };
+    const value = shiftMonth(activeMonth, index - 12);
+    const [year, monthNumber] = value.split("-").map(Number);
+    return { value, label: `Tháng ${monthNumber}, ${year}` };
   });
 }
+
+const categoryOptions = eventCategories.map((category) => ({
+  value: category,
+  label: category === "Tất cả" ? "Mọi hoạt động" : category,
+}));
 
 type FilterSearchBarProps = {
   activeCategory: string;
@@ -40,59 +47,46 @@ export default function FilterSearchBar({
   onMonthChange,
   onViewModeChange,
 }: FilterSearchBarProps) {
-  const monthOptions = buildMonthOptions(month);
-
   return (
     <section className="mx-auto mt-8 w-[calc(100%_-_2rem)] max-w-7xl md:mt-10">
-      <div className="liquid-glass flex flex-col gap-4 p-4 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex flex-nowrap gap-3 overflow-x-auto pb-1">
-          {eventCategories.map((category) => (
-            <button
-              key={category}
-              type="button"
-              onClick={() => onCategoryChange(category)}
-              className={[
-                "h-9 shrink-0 whitespace-nowrap rounded-full px-5 text-sm font-semibold",
-                activeCategory === category
-                  ? "bg-[#0066cc] text-white"
-                  : "border border-white bg-white/68 text-[#424245]",
-              ].join(" ")}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-nowrap gap-3 overflow-x-auto pb-1">
+      <div className="liquid-glass flex flex-col gap-3 rounded-[24px] p-3 lg:flex-row lg:items-center">
+        <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-[14px] bg-white/64 px-4 text-[#8a98a8] shadow-inner">
+          <SearchIcon />
           <input
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder="Tìm kiếm sự kiện..."
-            className="h-10 min-w-64 shrink-0 rounded-[10px] border border-white/90 bg-white/72 px-4 text-sm outline-none placeholder:text-[#9a9aa0] focus:border-[#0066cc]"
+            className="h-full min-w-0 flex-1 bg-transparent text-sm font-extrabold text-[#111827] outline-none placeholder:text-[#929baa]"
           />
-          <select
-            aria-label="Chọn tháng"
+        </label>
+
+        <div className="grid gap-3 sm:grid-cols-3 lg:flex lg:shrink-0 lg:items-center">
+          <AdminSelect
+            label="Lọc theo hoạt động"
+            value={activeCategory}
+            onChange={onCategoryChange}
+            options={categoryOptions}
+          />
+
+          <AdminSelect
+            label="Chọn tháng"
             value={month}
-            onChange={(event) => onMonthChange(event.target.value)}
-            className="h-10 w-48 shrink-0 cursor-pointer rounded-[10px] border border-white/90 bg-white/72 px-3 text-sm font-medium text-[#424245] outline-none focus:border-[#0066cc]"
-          >
-            {monthOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <div className="grid w-40 shrink-0 grid-cols-2 rounded-[10px] border border-white/90 bg-white/54 p-1">
+            onChange={onMonthChange}
+            options={buildMonthOptions(month)}
+          />
+
+          <div className="grid h-12 grid-cols-2 rounded-[14px] bg-white/54 p-1 shadow-inner lg:w-44 lg:shrink-0">
             {(["calendar", "list"] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => onViewModeChange(mode)}
+                aria-pressed={viewMode === mode}
                 className={[
-                  "h-8 whitespace-nowrap rounded-[8px] text-sm font-semibold",
+                  "whitespace-nowrap rounded-[10px] text-sm font-extrabold transition",
                   viewMode === mode
-                    ? "bg-white text-[#0066cc] shadow-sm"
-                    : "text-[#6e6e73]",
+                    ? "bg-white text-[#0066cc] shadow-[0_6px_16px_rgba(31,48,70,0.10)]"
+                    : "text-[#6e6e73] hover:text-[#111827]",
                 ].join(" ")}
               >
                 {mode === "calendar" ? "Lịch" : "Danh sách"}
