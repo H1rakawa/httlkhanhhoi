@@ -48,3 +48,12 @@ export const adminExamWeekOptions = [
   { value: "week-3", label: "Tuần 03" },
 ] as const;
 
+
+/**
+ * Đường dẫn trang quản lý một bài tập: dùng mã bài tập nếu có, không thì mã hệ thống EX-###.
+ * `id` có thể là số (id thô) hoặc chuỗi "EX-###".
+ */
+export function adminAssignmentHref(item: { id: number | string; code?: string | null }, suffix = "") {
+  const fallback = typeof item.id === "number" ? `EX-${String(item.id).padStart(3, "0")}` : item.id;
+  return `/admin/assignment/${encodeURIComponent(item.code?.trim() || fallback)}${suffix}`;
+}

@@ -7,6 +7,7 @@ import AdminSidebar from "@/com/admin/AdminSidebar";
 import Pagination from "@/com/lib/Pagination";
 import AdminExamActionMenu from "@/com/admin/exam/AdminExamActionMenu";
 import {
+  adminAssignmentHref,
   adminExamStatusLabels,
   adminExamStatusOptions,
   type AdminExamsResponse,
@@ -357,7 +358,7 @@ function AdminExamTable({
                   <td className="px-4 py-5">
                     <div className="min-w-0">
                       <Link
-                        href={`/admin/assignment/${item.id}`}
+                        href={adminAssignmentHref(item)}
                         className="block truncate text-base text-[#182230] no-underline transition hover:text-[#0066cc]"
                       >
                         {item.title}
@@ -413,7 +414,7 @@ function AdminExamTable({
                 />
                 <div className="min-w-0 flex-1">
                   <Link
-                    href={`/admin/assignment/${item.id}`}
+                    href={adminAssignmentHref(item)}
                     className="block truncate text-base font-extrabold text-[#182230] no-underline transition hover:text-[#0066cc]"
                   >
                     {item.title}

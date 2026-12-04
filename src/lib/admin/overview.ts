@@ -1,5 +1,6 @@
 import { supabaseCountedRequest } from "@/lib/admin/contact";
 import { supabaseDataRequest } from "@/lib/supabase/auth";
+import { adminAssignmentHref } from "@/com/admin/exam/adminExamData";
 
 export type AdminStatValues = {
   totalMembers: number | null;
@@ -104,8 +105,8 @@ async function getTodos(accessToken: string): Promise<AdminTodo[]> {
       "contact_messages?select=id,name,message,created_at&status=eq.new&order=created_at.desc",
       accessToken,
     ),
-    pending<{ id: number; assignment_id: number; submitted_at: string | null; student: Person; assignment: { title: string } | null }>(
-      "submissions?select=id,assignment_id,submitted_at,student:user_id(name,email,avatar_url),assignment:assignment_id(title)&status=eq.submitted&order=submitted_at.desc",
+    pending<{ id: number; assignment_id: number; submitted_at: string | null; student: Person; assignment: { title: string; assignment_code: string | null } | null }>(
+      "submissions?select=id,assignment_id,submitted_at,student:user_id(name,email,avatar_url),assignment:assignment_id(title,assignment_code)&status=eq.submitted&order=submitted_at.desc",
       accessToken,
     ),
     pending<{ id: number; title: string; category: string | null; updated_at: string | null; created_at: string }>(
@@ -168,7 +169,7 @@ async function getTodos(accessToken: string): Promise<AdminTodo[]> {
         title: row.assignment?.title ?? "Bài tập",
         meta: personName(row.student),
         createdAt: row.submitted_at ?? "",
-        href: `/admin/assignment/${row.assignment_id}`,
+        href: adminAssignmentHref({ id: row.assignment_id, code: row.assignment?.assignment_code }),
       })),
     },
     {
@@ -237,9 +238,9 @@ async function getRecentActivities(accessToken: string): Promise<AdminActivity[]
       assignment_id: number;
       submitted_at: string;
       student: Person;
-      assignment: { title: string } | null;
+      assignment: { title: string; assignment_code: string | null } | null;
     }>(
-      `submissions?select=id,assignment_id,submitted_at,student:user_id(name,email,avatar_url),assignment:assignment_id(title)&submitted_at=not.is.null&order=submitted_at.desc&limit=${limit}`,
+      `submissions?select=id,assignment_id,submitted_at,student:user_id(name,email,avatar_url),assignment:assignment_id(title,assignment_code)&submitted_at=not.is.null&order=submitted_at.desc&limit=${limit}`,
       accessToken,
     ),
     list<{ id: number; title: string; created_at: string; author: Person }>(
@@ -292,7 +293,7 @@ async function getRecentActivities(accessToken: string): Promise<AdminActivity[]
       status: "Đã nộp",
       tone: "green" as const,
       avatarUrl: row.student?.avatar_url ?? null,
-      href: `/admin/assignment/${row.assignment_id}`,
+      href: adminAssignmentHref({ id: row.assignment_id, code: row.assignment?.assignment_code }),
     })),
     ...prayers.map((row) => ({
       id: `prayer-${row.id}`,

@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import AdminExamBuilderContent from "@/com/admin/exam/AdminExamBuilderContent";
 import SiteParallaxBackdrop from "@/com/shared/SiteParallaxBackdrop";
-import { getEditableExam } from "@/lib/admin/exams";
+import { getEditableExam, resolveAdminAssignment } from "@/lib/admin/exams";
 import { requireStaffPage } from "@/lib/admin/staff";
 import { getUserAvatarUrl, getUserDisplayName } from "@/lib/supabase/user-display";
 
@@ -9,7 +9,10 @@ export const metadata = { title: "Chỉnh sửa bài tập" };
 
 export default async function AdminEditExamPage({ params }: { params: Promise<{ id: string }> }) {
   const { account } = await requireStaffPage();
-  const exam = await getEditableExam((await params).id);
+  const assignment = await resolveAdminAssignment((await params).id);
+  if (!assignment) notFound();
+  if (!assignment.isCanonical) redirect(`/admin/assignment/${encodeURIComponent(assignment.canonical)}/edit`);
+  const exam = await getEditableExam(assignment.examId);
   if (!exam) notFound();
 
   return (

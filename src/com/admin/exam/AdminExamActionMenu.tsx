@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { adminFetch } from "@/com/admin/ui/adminClient";
-import type { AdminExamItem, AdminExamStatus } from "./adminExamData";
+import { adminAssignmentHref, type AdminExamItem, type AdminExamStatus } from "./adminExamData";
 
 const MENU_WIDTH = 228;
 
@@ -146,7 +146,7 @@ export default function AdminExamActionMenu({
         method: "POST",
         body: { action: "duplicate" },
       });
-      router.push(`/admin/assignment/${exam.id}/edit`);
+      router.push(adminAssignmentHref(exam, "/edit"));
       return "Đã tạo bản sao ở trạng thái nháp";
     });
   const remove = () =>
@@ -187,11 +187,11 @@ export default function AdminExamActionMenu({
             className="fixed z-[100000] grid gap-0.5 rounded-[18px] border border-[#e8edf5] bg-white p-1.5 text-left shadow-[0_22px_60px_rgba(15,23,42,0.18)]"
             style={{ top: position.top, left: position.left, width: MENU_WIDTH }}
           >
-            <Link role="menuitem" href={`/admin/assignment/${item.id}`} className={itemClassName} onClick={close}>
+            <Link role="menuitem" href={adminAssignmentHref(item)} className={itemClassName} onClick={close}>
               <MenuIcon path={ICONS.view} />
               Xem &amp; chấm bài
             </Link>
-            <Link role="menuitem" href={`/admin/assignment/${item.id}/edit`} className={itemClassName} onClick={close}>
+            <Link role="menuitem" href={adminAssignmentHref(item, "/edit")} className={itemClassName} onClick={close}>
               <MenuIcon path={ICONS.edit} />
               Chỉnh sửa
             </Link>

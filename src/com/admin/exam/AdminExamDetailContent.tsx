@@ -263,10 +263,13 @@ export default function AdminExamDetailContent({
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <Link
                 href="/admin/assignment"
-                className="inline-flex w-fit items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-extrabold text-[#465467] no-underline shadow-[0_12px_28px_rgba(31,48,70,0.1)] transition hover:bg-white"
+                aria-label="Quay lại danh sách bài tập"
+                title="Danh sách bài tập"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-[#465467] no-underline shadow-[0_12px_28px_rgba(31,48,70,0.1)] transition hover:bg-white hover:text-[#0066cc]"
               >
-                <span aria-hidden="true">←</span>
-                Danh sách bài tập
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                  <path d="M19 12H5M11 6l-6 6 6 6" />
+                </svg>
               </Link>
             </div>
 
@@ -277,6 +280,9 @@ export default function AdminExamDetailContent({
                 <div className="grid gap-7">
                   <article className="rounded-[30px] border border-white/74 bg-white/62 p-6 shadow-[0_28px_80px_rgba(31,48,70,0.13)] backdrop-blur-2xl md:p-8">
                     <div className="flex flex-wrap items-center gap-3 text-xs font-extrabold text-[#667085]">
+                      <span className="rounded-full bg-[#101418] px-3.5 py-2 font-black tracking-wide text-white">
+                        Mã: {detail.assignment.code?.trim() || examId}
+                      </span>
                       <span className="rounded-full bg-[#ffd77a] px-4 py-2 text-[#7a5300]">
                         {detail.assignment.category}
                       </span>
@@ -340,46 +346,84 @@ export default function AdminExamDetailContent({
                   <section className="rounded-[30px] border border-white/74 bg-white/64 p-6 shadow-[0_28px_80px_rgba(31,48,70,0.13)] backdrop-blur-2xl md:p-8">
                     <h2 className="flex items-center gap-2 text-xl font-black tracking-[-0.03em] text-[#101418]">
                       <DashboardIcon name="document" className="h-5 w-5" />
-                      Câu hỏi bài tập
+                      Nội dung câu hỏi
                     </h2>
-                    <div className="mt-7 grid gap-6">
+                    <div className="mt-6 grid gap-4">
                       {detail.assignment.questions.length > 0 ? (
                         detail.assignment.questions.map((question, index) => (
-                          <article key={question.id}>
-                            <h3 className="text-sm font-black leading-6 text-[#101418]">
-                              Câu {index + 1}: {question.prompt}
-                            </h3>
-                            {question.helperText && (
-                              <p className="mt-1 text-xs font-bold text-[#667085]">
-                                {question.helperText}
-                              </p>
-                            )}
+                          <article
+                            key={question.id}
+                            className="rounded-[20px] border border-[#e6ebf3] bg-white/72 p-4 sm:p-5"
+                          >
+                            <div className="flex items-start gap-3">
+                              <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-[#0f172a] px-2 text-xs font-black text-white">
+                                {index + 1}
+                              </span>
+                              <div className="min-w-0 flex-1 pt-1">
+                                <h3 className="text-[15px] font-black leading-6 text-[#101418] [overflow-wrap:anywhere]">
+                                  {question.prompt}
+                                </h3>
+                                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
+                                  <span className="rounded-full bg-[#edf2fb] px-2.5 py-1 text-[#526174]">
+                                    {question.type === "essay"
+                                      ? "Tự luận"
+                                      : question.allowMultiple
+                                        ? "Trắc nghiệm · nhiều đáp án"
+                                        : "Trắc nghiệm"}
+                                  </span>
+                                  {question.scriptureReference && (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff5dc] px-2.5 py-1 text-[#8a5a00]">
+                                      <DashboardIcon name="book" className="h-3.5 w-3.5" />
+                                      {question.scriptureReference}
+                                    </span>
+                                  )}
+                                </div>
+                                {question.helperText && (
+                                  <p className="mt-2 text-xs font-bold leading-5 text-[#667085]">
+                                    {question.helperText}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
                             {question.type === "multiple_choice" ? (
-                              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                {question.options.map((option) => (
-                                  <div
-                                    key={option.text}
+                              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                                {question.options.map((option, optionIndex) => (
+                                  <li
+                                    key={`${optionIndex}-${option.text}`}
                                     className={[
-                                      "flex min-h-14 items-center gap-3 rounded-[14px] border px-4 py-3 text-sm font-bold text-[#344054]",
+                                      "flex items-start gap-3 rounded-[14px] border px-3.5 py-3 text-sm font-bold leading-6",
                                       option.isCorrect
-                                        ? "border-[#c69b43]/50 bg-[#fff7df]"
-                                        : "border-[#e5eaf2] bg-white/64",
+                                        ? "border-[#86d9a6] bg-[#ecfbf1] text-[#14532d]"
+                                        : "border-[#e5eaf2] bg-white text-[#344054]",
                                     ].join(" ")}
                                   >
                                     <span
                                       className={[
-                                        "h-5 w-5 rounded-full border",
+                                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-black",
                                         option.isCorrect
-                                          ? "border-[#b4862d] bg-[#ffe3a3]"
-                                          : "border-[#c9d2df]",
+                                          ? "border-[#16a34a] bg-[#16a34a] text-white"
+                                          : "border-[#c9d2df] text-[#8a94a6]",
                                       ].join(" ")}
-                                    />
-                                    {option.text}
-                                  </div>
+                                      aria-hidden="true"
+                                    >
+                                      {option.isCorrect ? (
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                                          <path d="m5 12 4 4L19 6" />
+                                        </svg>
+                                      ) : (
+                                        String.fromCharCode(65 + optionIndex)
+                                      )}
+                                    </span>
+                                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                                      {option.text}
+                                      {option.isCorrect && <span className="sr-only"> (đáp án đúng)</span>}
+                                    </span>
+                                  </li>
                                 ))}
-                              </div>
+                              </ul>
                             ) : (
-                              <div className="mt-4 min-h-30 rounded-[14px] border border-[#e2e8f0] bg-[#eef2ff]/72 p-4 text-sm font-bold text-[#8a94a6]">
+                              <div className="mt-4 rounded-[14px] border border-dashed border-[#d5dce8] bg-[#f6f8fc] p-4 text-sm font-bold text-[#8a94a6]">
                                 Câu trả lời dạng tự luận của học viên sẽ hiển thị trong
                                 phần bài nộp.
                               </div>

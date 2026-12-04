@@ -34,6 +34,42 @@ export function formatExamCode(id: number | string) {
   return `EX-${String(id).padStart(3, "0")}`;
 }
 
+/**
+ * Tìm bài tập từ tham số đường dẫn /admin/assignment/[id]: ưu tiên mã bài tập (không phân biệt
+ * hoa thường, kể cả bản nháp), sau đó tới mã hệ thống "EX-###" hoặc id số của đường dẫn cũ.
+ */
+export async function resolveAdminAssignment(param: string) {
+  let value = param;
+  try {
+    value = decodeURIComponent(param);
+  } catch {
+    // Giữ nguyên nếu không giải mã được.
+  }
+  value = value.trim();
+  if (!value || value.length > 100) return null;
+
+  const supabase = createSupabaseAdminClient();
+  const select = "id,assignment_code";
+  const byCode = await supabase
+    .from("assignments")
+    .select(select)
+    .ilike("assignment_code", value.replace(/[\\%_]/g, (char) => `\\${char}`))
+    .limit(1)
+    .maybeSingle();
+  let row = byCode.data as { id: number; assignment_code: string | null } | null;
+
+  if (!row) {
+    const legacy = value.match(/^(?:EX-)?(\d{1,9})$/i);
+    if (!legacy) return null;
+    const byId = await supabase.from("assignments").select(select).eq("id", Number(legacy[1])).maybeSingle();
+    row = byId.data as typeof row;
+  }
+  if (!row) return null;
+
+  const canonical = row.assignment_code?.trim() || formatExamCode(row.id);
+  return { rawId: row.id, examId: formatExamCode(row.id), canonical, isCanonical: canonical === value };
+}
+
 export function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }

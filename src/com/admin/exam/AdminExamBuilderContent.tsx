@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import AdminSidebar from "@/com/admin/AdminSidebar";
 import DashboardIcon from "@/com/dashboard/DashboardIcon";
@@ -215,6 +215,40 @@ function FieldLabel({ children }: { children: ReactNode }) {
     <label className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#667085]">
       {children}
     </label>
+  );
+}
+
+/** Ô nhập đáp án tự xuống dòng và cao theo nội dung để luôn thấy toàn bộ đáp án. */
+function AutoGrowTextarea({
+  value,
+  onChange,
+  placeholder,
+  className,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${element.scrollHeight}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={value}
+      // Đáp án là một dòng: Enter không tạo dòng mới, chữ dài tự xuống dòng.
+      onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
+      onChange={(event) => onChange(event.target.value.replace(/\s*\n+\s*/g, " "))}
+      placeholder={placeholder}
+      className={className}
+    />
   );
 }
 
@@ -753,9 +787,9 @@ function QuestionCard({
             <div
               key={option.id}
               className={[
-                "grid gap-2 rounded-[14px] border px-3 py-2 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+                "grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-[14px] border px-3 py-2 transition-colors",
                 option.isCorrect
-                  ? "border-[#8bc4ff] bg-[#eaf4ff]"
+                  ? "border-[#86d9a6] bg-[#ecfbf1]"
                   : "border-[#e7edf4] bg-white/78",
               ].join(" ")}
             >
@@ -764,12 +798,13 @@ function QuestionCard({
                 onClick={() => updateOption(option.id, { isCorrect: !option.isCorrect })}
                 wrapperClassName="w-fit justify-self-start overflow-visible"
                 className={[
-                  "mt-0.5 flex h-8 w-8 items-center justify-center rounded-full border transition",
+                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition",
                   option.isCorrect
-                    ? "border-[#0066cc] bg-[#0066cc] text-white shadow-[0_10px_22px_rgba(0,102,204,0.2)]"
-                    : "border-[#a6b0bd] bg-white text-[#8a98a8] hover:border-[#0066cc] hover:text-[#0066cc]",
+                    ? "border-[#16a34a] bg-[#16a34a] text-white shadow-[0_10px_22px_rgba(22,163,74,0.22)]"
+                    : "border-[#c3ccd8] bg-white hover:border-[#16a34a]",
                 ].join(" ")}
               >
+                {option.isCorrect && (
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -782,17 +817,16 @@ function QuestionCard({
                 >
                   <path d="m5 12 4 4L19 6" />
                 </svg>
+                )}
               </IconTooltipButton>
-              <input
+              <AutoGrowTextarea
                 value={option.text}
-                onChange={(event) =>
-                  updateOption(option.id, { text: event.target.value })
-                }
+                onChange={(text) => updateOption(option.id, { text })}
                 placeholder="Nhập lựa chọn đáp án..."
-                className="min-w-0 bg-transparent text-sm font-bold text-[#101828] outline-none placeholder:text-[#98a2b3]"
+                className="block min-w-0 resize-none overflow-hidden bg-transparent py-1 text-sm font-bold leading-6 text-[#101828] outline-none [overflow-wrap:anywhere] placeholder:text-[#98a2b3]"
               />
               <IconTooltipButton
-                label="Xóa đáp án"
+                label="Bỏ đáp án"
                 onClick={() =>
                   onChange({
                     ...question,
@@ -800,23 +834,18 @@ function QuestionCard({
                   })
                 }
                 wrapperClassName="w-fit justify-self-start overflow-visible"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[#ef4444] transition hover:bg-[#fff1f0]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#98a2b3] transition hover:bg-[#fff1f0] hover:text-[#ef4444]"
               >
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.2"
+                  strokeWidth="2.4"
                   strokeLinecap="round"
-                  strokeLinejoin="round"
                   className="h-4 w-4"
                   aria-hidden="true"
                 >
-                  <path d="M3 6h18" />
-                  <path d="M8 6V4h8v2" />
-                  <path d="M19 6l-1 14H6L5 6" />
-                  <path d="M10 11v5" />
-                  <path d="M14 11v5" />
+                  <path d="M6 6l12 12M18 6 6 18" />
                 </svg>
               </IconTooltipButton>
             </div>
@@ -1116,7 +1145,7 @@ export default function AdminExamBuilderContent({
                   setQuestions((current) => [...current, createQuestion()])
                 }
                 wrapperClassName="w-full overflow-visible"
-                className="flex w-full flex-col items-center rounded-[22px] border border-dashed border-[#c8d0dc] bg-white/42 px-6 py-8 text-sm font-extrabold text-[#0066cc] shadow-[0_18px_48px_rgba(31,48,70,0.08)] transition hover:-translate-y-0.5 hover:bg-white/68"
+                className="flex w-full flex-col items-center rounded-[22px] border border-dashed border-[#c8d0dc] bg-white/42 px-6 py-8 text-sm font-bold text-[#0066cc] shadow-[0_18px_48px_rgba(31,48,70,0.08)] transition-[background-color,border-color,color] duration-300 hover:border-[#8bb8ea] hover:bg-[#eef5ff]/80 hover:font-black hover:text-[#0052a3]"
               >
                 <span className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#0066cc] text-white shadow-[0_16px_34px_rgba(0,102,204,0.25)]">
                   <svg
